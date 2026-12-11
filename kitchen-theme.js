@@ -53,10 +53,16 @@ button:focus-visible { outline: 3px solid #8d50dd; outline-offset: 2px; }
 }
 .spot:hover, .spot[aria-pressed="true"] { border-color: #fff9; background: #286e5328; }
 .spot { box-shadow: inset 0 -24px 16px -13px #102b26cf; }
-.fridge { left: 1%; top: 16%; width: 28%; height: 67%; }
-.board { left: 34%; top: 46%; width: 29%; height: 10%; }
-.pot { left: 67%; top: 38%; width: 17%; height: 14%; }
-.pan { left: 84%; top: 41%; width: 15%; height: 11%; }
+.board { left: 34%; top: 43%; width: 29%; height: 13%; }
+.stove { left: 67%; top: 45%; width: 32%; height: 14%; }
+.spot:disabled { opacity: 1; }
+dialog[data-phase="menu"] .spot,
+dialog[data-phase="place"] .spot,
+dialog[data-phase="load"] .spot,
+dialog[data-phase="cook"] .spot,
+dialog[data-phase="done"] .spot { color: transparent; text-shadow: none; box-shadow: none; }
+.spot:not(:disabled) { border-color: #fff9; background: #286e531a; }
+.spot:not(:disabled):hover { background: #286e533d; }
 .work { padding: 13px 18px 20px; min-height: 106px; }
 .tray { color: #4c625a; font-size: 13px; margin-bottom: 8px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -75,12 +81,25 @@ textarea { min-height: 65px; padding: 8px; color: inherit; background: #fff; }
 
 .board-art {
   position: absolute;
-  inset: 0 14% 29%;
+  inset: 18% 3% 24%;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 3%;
   pointer-events: none;
+}
+.ingredient-pile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  height: 100%;
+  min-width: 0;
+}
+.ingredient-pile.next { filter: drop-shadow(0 0 3px #fffbc5); }
+.ingredient-pile.just-prepared { animation: chop .24s ease-out; }
+@keyframes chop {
+  30% { transform: translateY(-4px) scale(1.22); }
 }
 .board-piece {
   display: block;
@@ -89,7 +108,7 @@ textarea { min-height: 65px; padding: 8px; color: inherit; background: #fff; }
   text-shadow: none;
   filter: drop-shadow(0 2px 1px #50251373);
 }
-.board-piece.sliced { font-size: clamp(8px, 2.8vw, 15px); }
+.board-piece.sliced { font-size: clamp(7px, 1.9vw, 11px); }
 .board-piece.sliced:nth-child(2n) { transform: translateY(18%) rotate(-19deg); }
 .board-piece.sliced:nth-child(2n + 1) { transform: translateY(-15%) rotate(16deg); }
 .kimchi {
@@ -105,32 +124,144 @@ textarea { min-height: 65px; padding: 8px; color: inherit; background: #fff; }
   box-shadow: inset 0 -3px 0 #b33d2880, inset 0 2px 0 #fff0b98f;
 }
 .kimchi.sliced {
-  width: 16%;
-  height: 57%;
+  width: 28%;
+  height: 42%;
   border-radius: 44% 29% 35% 22%;
+}
+.vessel, .pour {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+.vessel {
+  left: 70%;
+  top: 43%;
+  width: 13%;
+  height: 7.5%;
+  z-index: 1;
+  border: 2px solid #a57131;
+  border-radius: 22% 22% 37% 37% / 24% 24% 31% 31%;
+  background: linear-gradient(110deg, #ffe58a, #f2b844 62%, #c48b30);
+  box-shadow: inset 4px 0 6px #fff4be, 0 4px 4px #4d351b77;
+}
+.vessel::before {
+  content: '';
+  position: absolute;
+  inset: -17% -2% auto;
+  height: 36%;
+  border: 2px solid #bf8c3c;
+  border-radius: 50%;
+  background: #685344;
+}
+.vessel::after {
+  content: '';
+  position: absolute;
+  top: 18%;
+  left: -18%;
+  width: 17%;
+  height: 18%;
+  border: 2px solid #aa7228;
+  border-radius: 50%;
+  background: #f8cb64;
+}
+dialog[data-vessel="pan"] .vessel {
+  left: 84.5%;
+  top: 46%;
+  width: 12.5%;
+  height: 4.6%;
+  border-color: #42382e;
+  background: linear-gradient(120deg, #837463, #473d35);
+  box-shadow: inset 4px 0 6px #aa9a80, 0 4px 4px #4d351b77;
+}
+dialog[data-vessel="pan"] .vessel::before {
+  height: 55%;
+  background: #49413b;
+  border-color: #807465;
+}
+dialog[data-vessel="pan"] .vessel::after {
+  top: 3%;
+  left: 91%;
+  width: 43%;
+  height: 26%;
+  border-radius: 20px;
+  border-color: #674121;
+  background: #925c35;
+  transform: rotate(-25deg);
+  transform-origin: left;
+}
+dialog[data-phase="place"] .vessel,
+dialog[data-phase="load"] .vessel,
+dialog[data-phase="cook"] .vessel,
+dialog[data-phase="done"] .vessel { display: block; }
+dialog[data-phase="place"] .vessel { animation: set-down .36s ease-out; }
+@keyframes set-down {
+  from { transform: translateY(-110%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.food {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  left: 7%;
+  top: -10%;
+  width: 86%;
+  height: 28%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 28% 40%, #fff3cc 0 10%, transparent 12%),
+    radial-gradient(circle at 64% 55%, #ef8839 0 13%, transparent 15%), #bd4e28;
+}
+dialog[data-filling="fried-rice"] .food {
+  background: radial-gradient(circle at 35% 48%, #e2773e 0 9%, transparent 11%),
+    radial-gradient(circle at 71% 59%, #71a44c 0 7%, transparent 9%), #f6ba64;
+}
+dialog[data-filling="omelet"] .food { background: #ffda5f; }
+dialog[data-filling="omelet"][data-phase="done"] .food {
+  left: 18%;
+  width: 64%;
+  border-radius: 28%;
+  background: repeating-linear-gradient(90deg, #f9cf58 0 13%, #dd9f33 14% 17%);
+}
+dialog[data-vessel="pan"] .food { height: 40%; }
+dialog[data-phase="cook"] .food,
+dialog[data-phase="done"] .food { display: block; }
+dialog[data-phase="load"] .pour {
+  display: block;
+  z-index: 2;
+  top: 36%;
+  left: 73%;
+  font-size: clamp(16px, 4vw, 26px);
+  animation: pour .6s ease-in both;
+}
+dialog[data-vessel="pan"] .pour { top: 39%; left: 88%; }
+@keyframes pour {
+  from { transform: translate(-75%, -20%) rotate(-20deg); }
+  68% { opacity: 1; }
+  to { transform: translateY(110%) rotate(20deg); opacity: 0; }
 }
 .steam {
   display: none;
   position: absolute;
-  top: 32%;
-  left: 75%;
-  width: 16px;
-  height: 25px;
+  z-index: 2;
+  top: -39%;
+  left: 43%;
+  width: 14px;
+  height: 23px;
   border-radius: 70%;
   color: #fff;
   background: currentColor;
-  box-shadow: 14px 5px 0 -3px currentColor, -12px 8px 0 -4px currentColor;
+  box-shadow: 13px 5px 0 -3px currentColor, -11px 8px 0 -4px currentColor;
   filter: blur(4px);
-  pointer-events: none;
-  animation: steam 1.1s ease-out infinite;
+  animation: steam 1s ease-out infinite;
 }
-dialog[data-cooking="pot"] .steam, dialog[data-cooking="pan"] .steam { display: block; }
-dialog[data-cooking="pan"] .steam { top: 36%; left: 90%; }
+dialog[data-phase="cook"] .steam { display: block; }
 @keyframes steam {
   from { transform: translateY(10px) scale(.6); opacity: .9; }
   to { transform: translateY(-23px) scale(1.4); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .steam { animation: none; opacity: .65; }
+  .ingredient-pile.just-prepared,
+  dialog[data-phase="place"] .vessel,
+  dialog[data-phase="load"] .pour,
+  .steam { animation: none; }
 }
 `;

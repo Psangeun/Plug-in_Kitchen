@@ -5,19 +5,26 @@
     pork: { name: '돼지고기', icon: '🥩' },
     rice: { name: '밥', icon: '🍚' },
     egg: { name: '달걀', icon: '🥚' },
-    onion: { name: '양파', icon: '🧅' },
     scallion: { name: '대파', icon: '🌱' }
   };
-  const recipes = {
-    pot: [
-      { name: '김치찌개', icon: '🍲', needs: ['kimchi', 'tofu', 'pork'] }
-    ],
-    pan: [
-      { name: '김치볶음밥', icon: '🍛', needs: ['kimchi', 'rice'] },
-      { name: '계란말이', icon: '🍳', needs: ['egg'], excludes: ['kimchi', 'rice', 'tofu', 'pork'] }
-    ]
-  };
-  const cuttable = ['kimchi', 'tofu', 'pork', 'onion', 'scallion'];
+  const recipes = [
+    {
+      name: '김치찌개', icon: '🍲', vessel: 'pot', filling: 'stew',
+      prep: ['kimchi', 'tofu', 'pork'], ready: [],
+      loading: '냄비에 물과 재료를 넣는 중…', cooking: '보글보글 끓이는 중…'
+    },
+    {
+      name: '김치볶음밥', icon: '🍛', vessel: 'pan', filling: 'fried-rice',
+      prep: ['kimchi', 'scallion'], ready: ['rice'],
+      loading: '팬에 김치와 밥을 넣는 중…', cooking: '지글지글 볶는 중…'
+    },
+    {
+      name: '계란말이', icon: '🍳', vessel: 'pan', filling: 'omelet',
+      prep: ['scallion', 'egg'], ready: [],
+      loading: '대파를 섞은 계란물을 붓는 중…', cooking: '계란을 익혀 돌돌 마는 중…'
+    }
+  ];
+
   const menuLabels = [
     ['일기', 'diary'],
     ['엔딩', 'ending', 'endings'],
@@ -27,12 +34,6 @@
   const composerSelector = 'textarea[name="message"], textarea[placeholder="내용 입력하기"], textarea[aria-label="Enter text"]';
   if (location.hostname === 'frame.pingpong.ai' && window === window.top) return;
   const clean = value => value.replace(/[\s-]+/g, '').toLowerCase();
-  function findRecipe(station, vessel) {
-    return recipes[station].find(recipe =>
-      recipe.needs.every(id => vessel.added.has(id)) &&
-      !recipe.excludes?.some(id => vessel.added.has(id)));
-  }
-
   let route = location.pathname;
   let updateScheduled = false;
 
@@ -139,44 +140,33 @@
       <header><h1>주방</h1><button class="close" aria-label="주방 닫기" type="button">×</button></header>
       <div class="scene">
         <img alt="" draggable="false">
-        <span class="steam" aria-hidden="true"></span>
-        <button class="spot fridge" data-station="fridge" type="button">냉장고</button>
-        <button class="spot board" data-station="board" type="button">도마</button>
-        <button class="spot pot" data-station="pot" type="button">냄비</button>
-        <button class="spot pan" data-station="pan" type="button">프라이팬</button>
+        <button class="spot board" type="button"><span class="board-art" aria-hidden="true"></span>도마</button>
+        <button class="spot stove" type="button">가스레인지</button>
+        <div class="vessel" aria-hidden="true">
+          <span class="food"></span><span class="steam"></span>
+        </div>
+        <span class="pour" aria-hidden="true"></span>
       </div>
       <div class="work">
         <p class="tray"></p>
-        <section class="actions" aria-label="조리 도구"></section>
+        <section class="actions" aria-label="조리 도구" aria-live="polite"></section>
       </div>`;
     root.append(dialog);
     dialog.querySelector('img').src = chrome.runtime.getURL('kitchen.webp');
     const actions = dialog.querySelector('.actions');
     const tray = dialog.querySelector('.tray');
-    const picked = new Set();
-    const chopped = new Set();
-    let boardIngredient = '';
-    let cutAnimation;
-    const boardSpot = dialog.querySelector('.board');
-    const boardArt = document.createElement('span');
-    boardArt.className = 'board-art';
-    boardArt.setAttribute('aria-hidden', 'true');
-    boardSpot.prepend(boardArt);
-
-    const cookware = {
-      pot: { water: false, added: new Set() },
-      pan: { added: new Set() }
-    };
-    let station = '';
-    let busy = false;
-    let dish;
+    const board = dialog.querySelector('.board');
+    const boardArt = dialog.querySelector('.board-art');
+    const stove = dialog.querySelector('.stove');
+    const pour = dialog.querySelector('.pour');
+    let recipe;
+    let prepared = 0;
+    let phase = 'menu';
     let timer;
     let draftText = '';
-    let status = '';
 
     function close() {
       clearTimeout(timer);
-      cutAnimation?.cancel();
       dialog.close();
       host.remove();
       if (entry.isConnected) entry.focus();
@@ -198,184 +188,101 @@
     }
 
     function renderBoard() {
-      if (!picked.has(boardIngredient)) boardIngredient = '';
-      const cut = chopped.has(boardIngredient);
-      const visualState = boardIngredient ? boardIngredient + (cut ? '-cut' : '-whole') : '';
-      boardSpot.setAttribute('aria-label', boardIngredient && !cut && station === 'board'
-        ? '도마 · ' + ingredients[boardIngredient].name + ' 썰기'
-        : '도마');
-      if (boardArt.dataset.visual === visualState) return;
-      const wasWhole = boardArt.dataset.visual === boardIngredient + '-whole';
-      boardArt.dataset.visual = visualState;
       boardArt.replaceChildren();
-      if (!boardIngredient) return;
-
-      for (let index = 0; index < (cut ? 5 : 1); index++) {
-        const piece = document.createElement('span');
-        piece.className = 'board-piece ' + boardIngredient;
-        if (cut) piece.classList.add('sliced');
-        if (boardIngredient !== 'kimchi') piece.textContent = ingredients[boardIngredient].icon;
-        boardArt.append(piece);
-      }
-      if (wasWhole && cut && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        cutAnimation?.cancel();
-        cutAnimation = boardArt.animate(
-          [{ transform: 'scale(.76)', opacity: .55 }, { transform: 'scale(1.16)' }, { transform: 'scale(1)', opacity: 1 }],
-          { duration: 240, easing: 'ease-out' }
-        );
+      if (!recipe || !['prep', 'ready', 'place'].includes(phase)) return;
+      for (const [index, id] of [...recipe.prep, ...recipe.ready].entries()) {
+        const preparedItem = index < prepared;
+        const pile = document.createElement('span');
+        pile.className = 'ingredient-pile';
+        if (phase === 'prep' && index === prepared) pile.classList.add('next');
+        const pieces = preparedItem && id !== 'egg' ? 3 : 1;
+        for (let pieceIndex = 0; pieceIndex < pieces; pieceIndex++) {
+          const piece = document.createElement('span');
+          piece.className = 'board-piece ' + id;
+          if (preparedItem) piece.classList.add('sliced');
+          if (id !== 'kimchi') piece.textContent = preparedItem && id === 'egg' ? '🥣' : ingredients[id].icon;
+          pile.append(piece);
+        }
+        boardArt.append(pile);
       }
     }
 
-    function sliceBoard() {
-      if (!picked.has(boardIngredient) || chopped.has(boardIngredient)) return;
-      chopped.add(boardIngredient);
+    function startRecipe(selected) {
+      recipe = selected;
+      phase = 'prep';
       render();
+      board.focus();
+    }
+
+    function schedule(next, delay) {
+      timer = setTimeout(() => {
+        if (!host.isConnected) return;
+        phase = next;
+        render();
+        if (phase === 'done') actions.querySelector('button')?.focus();
+        if (phase === 'load') schedule('cook', 650);
+        if (phase === 'cook') schedule('done', 1450);
+      }, delay);
+    }
+
+    function renderResult() {
+      label('h2', recipe.icon + ' ' + recipe.name + ' 완성!');
+      if (draftText) {
+        const field = label('textarea', draftText);
+        field.readOnly = true;
+        field.setAttribute('aria-label', '채팅에 붙여넣을 문장');
+        button('문장 복사', async () => {
+          try {
+            await navigator.clipboard.writeText(draftText);
+            label('p', '복사했어요. 채팅창에 붙여넣어 주세요.');
+          } catch {
+            field.select();
+          }
+        }, 'primary');
+        return;
+      }
+      button('차려주기', () => {
+        const serving = recipe.vessel === 'pot' ? ' 그릇을' : ' 접시를';
+        const message = '*갓 만든 ' + recipe.name + ' 한' + serving + ' 식탁에 차려 준다.*';
+        dialog.close();
+        if (tryDraft(message)) {
+          host.remove();
+          return;
+        }
+        draftText = message;
+        dialog.showModal();
+        render();
+        actions.querySelector('button')?.focus();
+      }, 'primary');
     }
 
     function render() {
-      const lastButton = root.activeElement;
-      const restoreAction = lastButton && actions.contains(lastButton);
-      const previousLabel = restoreAction ? lastButton.textContent : '';
-      actions.replaceChildren();
+      dialog.dataset.phase = phase;
+      dialog.dataset.vessel = recipe?.vessel || '';
+      dialog.dataset.filling = recipe?.filling || '';
+      board.disabled = phase !== 'prep';
+      stove.disabled = phase !== 'ready';
+      const next = recipe?.prep[prepared];
+      const action = next === 'egg' ? '깨기' : '썰기';
+      board.setAttribute('aria-label', next ? '도마 · ' + ingredients[next].name + ' ' + action : '도마');
       renderBoard();
-      dialog.dataset.cooking = busy ? station : '';
-      tray.textContent = picked.size
-        ? '조리대 · ' + [...picked].map(id => ingredients[id].name + (chopped.has(id) ? ' (손질)' : '')).join(' · ')
-        : '조리대가 비어 있어요';
-      dialog.querySelectorAll('.spot').forEach(spot => {
-        spot.disabled = busy || Boolean(dish);
-        spot.setAttribute('aria-pressed', String(spot.dataset.station === station));
-      });
-      if (dish) {
-        label('h2', dish.icon + ' ' + dish.name + ' 완성!');
-        if (draftText) {
-          const field = label('textarea', draftText);
-          field.readOnly = true;
-          field.setAttribute('aria-label', '채팅에 붙여넣을 문장');
-          button('문장 복사', async () => {
-            try {
-              await navigator.clipboard.writeText(draftText);
-              label('p', '복사했어요. 채팅창에 붙여넣어 주세요.');
-            } catch {
-              field.select();
-            }
-          }, 'primary');
-        } else {
-          button('차려주기', () => {
-            const message = '*갓 만든 ' + dish.name + ' 한 그릇을 네 앞에 조심스레 내려놓는다.*';
-            dialog.close();
-            if (tryDraft(message)) {
-              host.remove();
-              return;
-            }
-            draftText = message;
-            dialog.showModal();
-            render();
-          }, 'primary');
-        }
-      } else if (busy) {
-        label('p', station === 'pot' ? '보글보글 끓이는 중…' : '지글지글 익히는 중…', 'cooking');
-      } else if (station === 'fridge') {
-        label('h2', '냉장고');
-        for (const [id, item] of Object.entries(ingredients)) {
-          const inPot = Object.values(cookware).some(vessel => vessel.added.has(id));
-          const itemButton = button(item.icon + ' ' + item.name, () => {
-            if (picked.has(id)) {
-              picked.delete(id);
-              chopped.delete(id);
-            } else {
-              picked.add(id);
-            }
-            render();
-          });
-          itemButton.disabled = inPot;
-          itemButton.setAttribute('aria-pressed', String(picked.has(id)));
-        }
-      } else if (station === 'board') {
-        label('h2', '도마');
-        const onCounter = cuttable.filter(id => picked.has(id));
-        if (onCounter.length > 1) {
-          for (const id of onCounter) {
-            const item = button(ingredients[id].icon + ' ' + ingredients[id].name, () => {
-              boardIngredient = id;
-              render();
-            });
-            item.setAttribute('aria-pressed', String(id === boardIngredient));
-          }
-        }
-        if (boardIngredient && !chopped.has(boardIngredient)) {
-          button(ingredients[boardIngredient].name + ' 썰기', sliceBoard, 'primary');
-        } else if (boardIngredient) {
-          label('p', ingredients[boardIngredient].name + ' 손질 완료').setAttribute('role', 'status');
-        } else {
-          label('p', '냉장고에서 손질할 재료를 골라 주세요.');
-        }
-      } else if (station) {
-        const vessel = cookware[station];
-        label('h2', station === 'pot' ? '냄비' : '프라이팬');
-        if (station === 'pot' && !vessel.water) {
-          button('💧 물 붓기', () => {
-            vessel.water = true;
-            render();
-          });
-        }
-        const available = [...picked].filter(id => !cuttable.includes(id) || chopped.has(id));
-        if (available.length) {
-          const add = button('재료 넣기', () => {
-            available.forEach(id => {
-              picked.delete(id);
-              vessel.added.add(id);
-            });
-            status = '';
-            render();
-          });
-          add.title = available.map(id => ingredients[id].name).join(', ');
-        }
-        if (vessel.added.size || vessel.water) {
-          label('p', [...(vessel.water ? ['물'] : []), ...[...vessel.added].map(id => ingredients[id].name)].join(' · '));
-        }
-        if (vessel.added.size) {
-          button('불 켜기', () => {
-            const recipe = findRecipe(station, vessel);
-            if (station === 'pot' && !vessel.water) {
-              status = '먼저 물을 부어 주세요.';
-              render();
-              return;
-            }
-            if (!recipe) {
-              status = '재료를 더 넣거나 꺼내서 조합을 바꿔 보세요.';
-              render();
-              return;
-            }
-            busy = true;
-            status = '';
-            render();
-            timer = setTimeout(() => {
-              busy = false;
-              dish = recipe;
-              render();
-              actions.querySelector('button')?.focus();
-            }, 1250);
-          }, 'primary');
-          button('재료 꺼내기', () => {
-            vessel.added.forEach(id => picked.add(id));
-            vessel.added.clear();
-            status = '';
-            render();
-          });
-        }
-        if (!vessel.added.size && !available.length) {
-          label('p', picked.size ? '도마에서 재료를 손질해 주세요.' : '냉장고에서 재료를 꺼내 주세요.');
-        }
-        if (status) label('p', status).setAttribute('role', 'status');
+      actions.replaceChildren();
+      tray.textContent = recipe?.name || '';
+      if (phase === 'menu') {
+        label('h2', '어떤 요리를 만들까요?');
+        for (const choice of recipes) button(choice.icon + ' ' + choice.name, () => startRecipe(choice));
+      } else if (phase === 'prep') {
+        label('p', '도마를 눌러 ' + ingredients[next].name + ' ' + action + ' · ' + prepared + '/' + recipe.prep.length);
+      } else if (phase === 'ready') {
+        label('p', '손질 끝! 가스레인지를 눌러 주세요.');
+      } else if (phase === 'place') {
+        label('p', recipe.vessel === 'pot' ? '냄비를 올리는 중…' : '프라이팬을 올리는 중…');
+      } else if (phase === 'load') {
+        label('p', recipe.loading);
+      } else if (phase === 'cook') {
+        label('p', recipe.cooking);
       } else {
-        label('p', '주방에서 사용할 물건을 눌러 보세요.');
-      }
-      if (restoreAction) {
-        const buttons = [...actions.querySelectorAll('button:not(:disabled)')];
-        (buttons.find(item => item.textContent === previousLabel) || buttons[0] ||
-          dialog.querySelector('[data-station="' + station + '"]:not(:disabled)') ||
-          dialog.querySelector('.close')).focus();
+        renderResult();
       }
     }
 
@@ -384,24 +291,23 @@
       event.preventDefault();
       close();
     });
-    for (const spot of dialog.querySelectorAll('.spot')) {
-      spot.addEventListener('click', () => {
-        if (station === 'board' && spot === boardSpot && boardIngredient && !chopped.has(boardIngredient)) {
-          sliceBoard();
-          return;
-        }
-        station = spot.dataset.station;
-        if (station === 'board') {
-          const ready = cuttable.filter(id => picked.has(id));
-          if (!ready.includes(boardIngredient)) {
-            boardIngredient = ready.find(id => !chopped.has(id)) || ready[0] || '';
-          }
-        }
-        status = '';
-        render();
-        actions.querySelector('button')?.focus();
-      });
-    }
+    board.addEventListener('click', () => {
+      if (phase !== 'prep') return;
+      const sliced = prepared;
+      prepared++;
+      if (prepared === recipe.prep.length) phase = 'ready';
+      render();
+      boardArt.children[sliced]?.classList.add('just-prepared');
+      if (phase === 'ready') stove.focus();
+    });
+    stove.addEventListener('click', () => {
+      if (phase !== 'ready') return;
+      pour.textContent = recipe.filling === 'omelet' ? '🥣'
+        : [...recipe.prep, ...recipe.ready].map(id => ingredients[id].icon).join('');
+      phase = 'place';
+      render();
+      schedule('load', 420);
+    });
     document.body.append(host);
     dialog.showModal();
     render();
