@@ -14,6 +14,8 @@ dialog {
 }
 dialog::backdrop { background: #12121bd4; }
 header {
+  position: relative;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -35,6 +37,56 @@ button:focus-visible { outline: 3px solid #8d50dd; outline-offset: 2px; }
   color: inherit;
   font-size: 24px;
 }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.settings summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e7eddf;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+  list-style: none;
+}
+.settings summary::-webkit-details-marker { display: none; }
+.settings summary:focus-visible { outline: 3px solid #8d50dd; outline-offset: 2px; }
+.theme-options {
+  position: absolute;
+  top: calc(100% - 2px);
+  right: 12px;
+  min-width: 186px;
+  margin: 0;
+  padding: 7px 10px 10px;
+  border: 1px solid #b5c6b9;
+  border-radius: 12px;
+  color: #203a34;
+  background: #fffdf8;
+  box-shadow: 0 5px 18px #15272338;
+}
+.theme-options legend {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #fffdf8;
+  font-weight: 750;
+}
+.theme-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 5px;
+  cursor: pointer;
+}
+.theme-options label:hover { background: #edf3ef; }
+.theme-options input { accent-color: #245848; }
+dialog[data-theme="modern"] {
+  color: #203143;
+  background: #f3f6f8;
+}
+dialog[data-theme="modern"] :is(.close, .settings summary) { background: #e1e9ef; }
+dialog[data-theme="modern"] .tray { color: #4d6476; }
 .scene { position: relative; background: #cae2d0; }
 .scene img { display: block; width: 100%; aspect-ratio: 1; }
 .spot {
@@ -188,6 +240,43 @@ dialog[data-vessel="pan"] .vessel::after {
   background: #925c35;
   transform: rotate(-25deg);
   transform-origin: left;
+}
+.grip { display: none; }
+dialog[data-theme="modern"][data-vessel="pot"] .vessel {
+  border-color: #596671;
+  border-radius: 15% 15% 23% 23% / 12% 12% 19% 19%;
+  background: linear-gradient(100deg, #5e6b76, #eff5f7 23%, #b7c5ce 55%, #7d8c99 87%, #d3dfe4);
+  box-shadow: inset 0 -3px 0 #59667288, 0 4px 6px #1f293978;
+}
+dialog[data-theme="modern"][data-vessel="pot"] .vessel::before {
+  border-color: #cbd6db;
+  background: #293844;
+}
+dialog[data-theme="modern"][data-vessel="pot"] .vessel::after,
+dialog[data-theme="modern"][data-vessel="pot"] .grip {
+  position: absolute;
+  top: 16%;
+  width: 19%;
+  height: 30%;
+  border: 2px solid #3d4d5a;
+  border-radius: 3px;
+  background: #222e36;
+}
+dialog[data-theme="modern"][data-vessel="pot"] .grip { right: -19%; display: block; }
+dialog[data-theme="modern"][data-vessel="pan"] .vessel {
+  border-color: #283b4c;
+  border-radius: 14% 14% 26% 26%;
+  background: linear-gradient(#6d859b, #30485b 70%);
+  box-shadow: inset 0 2px 0 #bed0dd, 0 4px 5px #1f293975;
+}
+dialog[data-theme="modern"][data-vessel="pan"] .vessel::before {
+  border-color: #8598a6;
+  border-radius: 22%;
+  background: #1d242d;
+}
+dialog[data-theme="modern"][data-vessel="pan"] .vessel::after {
+  border-color: #344452;
+  background: linear-gradient(to right, #d7e1e7 0 22%, #596d7d 22% 34%, #253544 34%);
 }
 dialog[data-phase="place"] .vessel,
 dialog[data-phase="load"] .vessel,

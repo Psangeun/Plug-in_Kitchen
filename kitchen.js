@@ -25,6 +25,12 @@
     }
   ];
 
+  const kitchenThemes = {
+    warm: { label: '따뜻한 주방', image: 'kitchen.webp' },
+    modern: { label: '모던 주방', image: 'kitchen-modern.webp' }
+  };
+  const themePreference = 'zetaKitchenTheme';
+
   const menuLabels = [
     ['일기', 'diary'],
     ['엔딩', 'ending', 'endings'],
@@ -137,13 +143,24 @@
     const dialog = document.createElement('dialog');
     dialog.setAttribute('aria-label', '주방');
     dialog.innerHTML = `
-      <header><h1>주방</h1><button class="close" aria-label="주방 닫기" type="button">×</button></header>
+      <header>
+        <h1>주방</h1>
+        <div class="header-actions">
+          <details class="settings">
+            <summary aria-label="주방 설정" title="주방 설정">⚙</summary>
+            <fieldset class="theme-options">
+              <legend>주방 이미지 바꾸기</legend>
+            </fieldset>
+          </details>
+          <button class="close" aria-label="주방 닫기" type="button">×</button>
+        </div>
+      </header>
       <div class="scene">
         <img alt="" draggable="false">
         <button class="spot board" type="button"><span class="board-art" aria-hidden="true"></span>도마</button>
         <button class="spot stove" type="button">가스레인지</button>
         <div class="vessel" aria-hidden="true">
-          <span class="food"></span><span class="steam"></span>
+          <span class="grip"></span><span class="food"></span><span class="steam"></span>
         </div>
         <span class="pour" aria-hidden="true"></span>
       </div>
@@ -152,7 +169,37 @@
         <section class="actions" aria-label="조리 도구" aria-live="polite"></section>
       </div>`;
     root.append(dialog);
-    dialog.querySelector('img').src = chrome.runtime.getURL('kitchen.webp');
+    const background = dialog.querySelector('.scene img');
+    const settings = dialog.querySelector('.settings');
+    const options = dialog.querySelector('.theme-options');
+    let changedTheme = false;
+
+    function applyTheme(id) {
+      const theme = Object.hasOwn(kitchenThemes, id) ? id : 'warm';
+      dialog.dataset.theme = theme;
+      background.src = chrome.runtime.getURL(kitchenThemes[theme].image);
+      options.querySelector('input[value="' + theme + '"]').checked = true;
+    }
+
+    for (const [id, theme] of Object.entries(kitchenThemes)) {
+      const option = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'kitchen-theme';
+      radio.value = id;
+      option.append(radio, theme.label);
+      options.append(option);
+    }
+    applyTheme('warm');
+    chrome.storage.local.get(themePreference).then(saved => {
+      if (!changedTheme && host.isConnected) applyTheme(saved[themePreference]);
+    }).catch(() => {});
+    options.addEventListener('change', event => {
+      changedTheme = true;
+      const id = event.target.value;
+      applyTheme(id);
+      chrome.storage.local.set({ [themePreference]: id }).catch(() => {});
+    });
     const actions = dialog.querySelector('.actions');
     const tray = dialog.querySelector('.tray');
     const board = dialog.querySelector('.board');
@@ -316,6 +363,11 @@
     dialog.querySelector('.close').addEventListener('click', close);
     dialog.addEventListener('cancel', event => {
       event.preventDefault();
+      if (settings.open) {
+        settings.open = false;
+        settings.querySelector('summary').focus();
+        return;
+      }
       close();
     });
     board.addEventListener('click', () => {
