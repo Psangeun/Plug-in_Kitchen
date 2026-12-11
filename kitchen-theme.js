@@ -73,6 +73,42 @@ button:focus-visible { outline: 3px solid #8d50dd; outline-offset: 2px; }
 .actions .primary { background: #245848; border-color: #245848; color: #fff; }
 textarea { min-height: 65px; padding: 8px; color: inherit; background: #fff; }
 
+.board-art {
+  position: absolute;
+  inset: 0 14% 29%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3%;
+  pointer-events: none;
+}
+.board-piece {
+  display: block;
+  font-size: clamp(14px, 5vw, 28px);
+  line-height: 1;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 1px #50251373);
+}
+.board-piece.sliced { font-size: clamp(8px, 2.8vw, 15px); }
+.board-piece.sliced:nth-child(2n) { transform: translateY(18%) rotate(-19deg); }
+.board-piece.sliced:nth-child(2n + 1) { transform: translateY(-15%) rotate(16deg); }
+.kimchi {
+  width: 70%;
+  height: 76%;
+  max-height: 27px;
+  border: 1px solid #ad4823;
+  border-radius: 64% 32% 44% 50%;
+  transform: rotate(-8deg);
+  background:
+    repeating-linear-gradient(164deg, transparent 0 4px, #b8432c 5px 6px, #f8cb7b 7px 8px, transparent 9px 11px),
+    linear-gradient(105deg, #fff0ac 1%, #f5a856 32%, #e55e2c 65%, #bb3b27);
+  box-shadow: inset 0 -3px 0 #b33d2880, inset 0 2px 0 #fff0b98f;
+}
+.kimchi.sliced {
+  width: 16%;
+  height: 57%;
+  border-radius: 44% 29% 35% 22%;
+}
 .steam {
   display: none;
   position: absolute;
