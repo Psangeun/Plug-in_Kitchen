@@ -66,10 +66,10 @@
     return null;
   }
 
-  function createEntry(variant) {
+  function createEntry() {
     const entry = document.createElement('button');
     entry.type = 'button';
-    entry.className = 'zeta-kitchen-entry ' + variant;
+    entry.className = 'zeta-kitchen-entry zeta-kitchen-menu';
     entry.innerHTML = '<span aria-hidden="true">🍳</span><span>주방</span>';
     entry.addEventListener('click', event => {
       event.stopPropagation();
@@ -85,22 +85,10 @@
       route = location.pathname;
     }
 
-    const menuEntry = document.querySelector('.zeta-kitchen-menu');
-    const row = menuEntry?.getClientRects().length ? menuEntry.parentElement : findPluginRow();
-    if (row && menuEntry?.parentElement !== row) {
-      row.append(menuEntry || createEntry('zeta-kitchen-menu'));
-    }
-
-    const fallback = document.querySelector('.zeta-kitchen-shortcut');
-    const composer = [...document.querySelectorAll(composerSelector)].find(editor => editor.getClientRects().length);
-    if (!composer) {
-      fallback?.remove();
-      return;
-    }
-    const shortcut = fallback || createEntry('zeta-kitchen-shortcut');
-    const container = composer.parentElement;
-    if (shortcut.parentElement !== container) container.prepend(shortcut);
-    if (shortcut.hidden !== Boolean(row)) shortcut.hidden = Boolean(row);
+    const entry = document.querySelector('.zeta-kitchen-menu');
+    if (entry?.getClientRects().length) return;
+    const row = findPluginRow();
+    if (row && entry?.parentElement !== row) row.append(entry || createEntry());
   }
 
   function tryDraft(text) {
