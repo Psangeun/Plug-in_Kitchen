@@ -18,8 +18,15 @@
     ]
   };
   const cuttable = ['kimchi', 'tofu', 'pork', 'onion', 'scallion'];
-  const menuLabels = ['일기', '엔딩', '이벤트컷'];
-  const clean = value => value.replace(/\s+/g, '');
+  const menuLabels = [
+    ['일기', 'diary'],
+    ['엔딩', 'ending', 'endings'],
+    ['이벤트컷', 'eventcut', 'eventcuts', 'eventscene', 'eventscenes']
+  ];
+  const menuHeadings = ['플러그인', 'plugin', 'plugins'];
+  const composerSelector = 'textarea[name="message"], textarea[placeholder="내용 입력하기"], textarea[aria-label="Enter text"]';
+  if (location.hostname === 'frame.pingpong.ai' && window === window.top) return;
+  const clean = value => value.replace(/[\s-]+/g, '').toLowerCase();
   function findRecipe(station, vessel) {
     return recipes[station].find(recipe =>
       recipe.needs.every(id => vessel.added.has(id)) &&
@@ -29,10 +36,39 @@
   let route = location.pathname;
   let updateScheduled = false;
 
-  function leavesMatching(labels) {
-    return [...document.querySelectorAll('span, p, div, button, h1, h2, h3, h4')]
-      .filter(node => labels.includes(clean(node.textContent)) &&
+  function leavesMatching(labels, root = document) {
+    return [...root.querySelectorAll('span, p, div, button, h1, h2, h3, h4, [role="heading"]')]
+      .filter(node => node.getClientRects().length && labels.includes(clean(node.textContent)) &&
         ![...node.children].some(child => labels.includes(clean(child.textContent))));
+  }
+
+  function findPluginRow() {
+    for (const heading of leavesMatching(menuHeadings)) {
+      for (let sheet = heading.parentElement; sheet && sheet !== document.body; sheet = sheet.parentElement) {
+        if (sheet.querySelector(composerSelector)) break;
+        const items = leavesMatching(menuLabels.flat(), sheet);
+        const distinct = menuLabels.filter(group => items.some(item => group.includes(clean(item.textContent))));
+        if (!items.length) continue;
+        for (let row = items[0].parentElement; row && row !== sheet; row = row.parentElement) {
+          if (row.contains(heading)) break;
+          if (distinct.length > 1 && items.every(item => row.contains(item))) return row;
+        }
+        return sheet;
+      }
+    }
+    return null;
+  }
+
+  function createEntry(variant) {
+    const entry = document.createElement('button');
+    entry.type = 'button';
+    entry.className = 'zeta-kitchen-entry ' + variant;
+    entry.innerHTML = '<span aria-hidden="true">🍳</span><span>주방</span>';
+    entry.addEventListener('click', event => {
+      event.stopPropagation();
+      openKitchen(entry);
+    });
+    return entry;
   }
 
   function addKitchenEntry() {
@@ -41,38 +77,30 @@
       document.getElementById('zeta-kitchen-host')?.remove();
       route = location.pathname;
     }
-    if (document.querySelector('.zeta-kitchen-entry')) return;
-    const labels = leavesMatching(menuLabels);
-    for (const first of labels.filter(node => clean(node.textContent) === '일기')) {
-      for (let row = first.parentElement; row && row !== document.body; row = row.parentElement) {
-        const matches = labels.filter(node => row.contains(node));
-        if (new Set(matches.map(node => clean(node.textContent))).size !== menuLabels.length) continue;
-        let sheet = row;
-        for (let depth = 0; sheet && depth < 6; depth++, sheet = sheet.parentElement) {
-          if ([...sheet.querySelectorAll('span, p, div, h1, h2, h3, h4')]
-            .some(node => clean(node.textContent) === '플러그인')) break;
-          if (depth === 5) sheet = null;
-        }
-        if (!sheet || sheet === document.body) break;
-        const entry = document.createElement('button');
-        entry.type = 'button';
-        entry.className = 'zeta-kitchen-entry';
-        entry.innerHTML = '<span aria-hidden="true">🍳</span><span>주방</span>';
-        entry.addEventListener('click', event => {
-          event.stopPropagation();
-          openKitchen(entry);
-        });
-        row.append(entry);
-        return;
-      }
+
+    const menuEntry = document.querySelector('.zeta-kitchen-menu');
+    const row = menuEntry?.getClientRects().length ? menuEntry.parentElement : findPluginRow();
+    if (row && menuEntry?.parentElement !== row) {
+      row.append(menuEntry || createEntry('zeta-kitchen-menu'));
     }
+
+    const fallback = document.querySelector('.zeta-kitchen-shortcut');
+    const composer = [...document.querySelectorAll(composerSelector)].find(editor => editor.getClientRects().length);
+    if (!composer) {
+      fallback?.remove();
+      return;
+    }
+    const shortcut = fallback || createEntry('zeta-kitchen-shortcut');
+    const container = composer.parentElement;
+    if (shortcut.parentElement !== container) container.prepend(shortcut);
+    if (shortcut.hidden !== Boolean(row)) shortcut.hidden = Boolean(row);
   }
 
   function tryDraft(text) {
     const selector = 'textarea, input[type="text"], [contenteditable="true"], [contenteditable="plaintext-only"]';
     const editors = [...document.querySelectorAll(selector)].filter(editor =>
       editor.getClientRects().length && !editor.disabled && !editor.readOnly);
-    const editor = editors.find(item =>
+    const editor = editors.find(item => item.matches(composerSelector)) || editors.find(item =>
       /내용\s*입력하기/.test([
         item.getAttribute('placeholder'), item.getAttribute('data-placeholder'),
         item.getAttribute('aria-label'), item.querySelector('[data-placeholder]')?.dataset.placeholder
@@ -320,6 +348,12 @@
     updateScheduled = true;
     requestAnimationFrame(addKitchenEntry);
   });
-  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['hidden', 'aria-hidden', 'data-state']
+  });
   addKitchenEntry();
 })();

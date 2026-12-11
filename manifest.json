@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "제타 주방",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "제타 플러그인 메뉴에서 주방을 열고 직접 요리하세요.",
   "content_scripts": [
     {
       "matches": [
         "https://zeta-ai.io/*",
-        "https://*.zeta-ai.io/*"
+        "https://*.zeta-ai.io/*",
+        "https://frame.pingpong.ai/v2/*"
       ],
       "js": [
         "kitchen-theme.js",
@@ -15,7 +16,8 @@
       ],
       "css": [
         "menu.css"
-      ]
+      ],
+      "all_frames": true
     }
   ],
   "web_accessible_resources": [
@@ -25,7 +27,8 @@
       ],
       "matches": [
         "https://zeta-ai.io/*",
-        "https://*.zeta-ai.io/*"
+        "https://*.zeta-ai.io/*",
+        "https://frame.pingpong.ai/*"
       ]
     }
   ]
