@@ -159,6 +159,7 @@
     const boardArt = dialog.querySelector('.board-art');
     const stove = dialog.querySelector('.stove');
     const pour = dialog.querySelector('.pour');
+    const completed = [];
     let recipe;
     let prepared = 0;
     let phase = 'menu';
@@ -208,7 +209,9 @@
     }
 
     function startRecipe(selected) {
+      if (phase !== 'menu' || completed.includes(selected)) return;
       recipe = selected;
+      prepared = 0;
       phase = 'prep';
       render();
       board.focus();
@@ -218,6 +221,7 @@
       timer = setTimeout(() => {
         if (!host.isConnected) return;
         phase = next;
+        if (phase === 'done') completed.push(recipe);
         render();
         if (phase === 'done') actions.querySelector('button')?.focus();
         if (phase === 'load') schedule('cook', 650);
@@ -243,7 +247,10 @@
       }
       button('차려주기', () => {
         const serving = recipe.vessel === 'pot' ? ' 그릇을' : ' 접시를';
-        const message = '*갓 만든 ' + recipe.name + ' 한' + serving + ' 식탁에 차려 준다.*';
+        const message = completed.length === 1
+          ? '*갓 만든 ' + recipe.name + ' 한' + serving + ' 식탁에 차려 준다.*'
+          : '*갓 만든 요리들을 한꺼번에 식탁에 차려 준다. 오늘의 메뉴는 ' +
+            completed.map(dish => dish.name).join(', ') + '.*';
         dialog.close();
         if (tryDraft(message)) {
           host.remove();
@@ -254,6 +261,13 @@
         render();
         actions.querySelector('button')?.focus();
       }, 'primary');
+      if (completed.length < recipes.length) {
+        button('요리 추가', () => {
+          phase = 'menu';
+          render();
+          actions.querySelector('button:not(:disabled)')?.focus();
+        });
+      }
     }
 
     function render() {
@@ -267,10 +281,23 @@
       board.setAttribute('aria-label', next ? '도마 · ' + ingredients[next].name + ' ' + action : '도마');
       renderBoard();
       actions.replaceChildren();
-      tray.textContent = recipe?.name || '';
+      tray.textContent = completed.length
+        ? '완성한 요리 · ' + completed.map(dish => dish.icon + ' ' + dish.name).join(' · ')
+        : recipe?.name || '';
       if (phase === 'menu') {
         label('h2', '어떤 요리를 만들까요?');
-        for (const choice of recipes) button(choice.icon + ' ' + choice.name, () => startRecipe(choice));
+        for (const choice of recipes) {
+          const done = completed.includes(choice);
+          const title = choice.icon + ' ' + choice.name + (done ? ' · 완료' : '');
+          button(title, () => startRecipe(choice)).disabled = done;
+        }
+        if (completed.length) {
+          button('돌아가기', () => {
+            phase = 'done';
+            render();
+            actions.querySelector('button')?.focus();
+          });
+        }
       } else if (phase === 'prep') {
         label('p', '도마를 눌러 ' + ingredients[next].name + ' ' + action + ' · ' + prepared + '/' + recipe.prep.length);
       } else if (phase === 'ready') {
