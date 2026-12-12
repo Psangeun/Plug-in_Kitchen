@@ -112,9 +112,9 @@
   const composerSelector = 'textarea[name="message"], textarea[placeholder="내용 입력하기"], textarea[aria-label="Enter text"]';
   if (location.hostname === 'frame.pingpong.ai' && window === window.top) return;
   const clean = value => value.replace(/[\s-]+/g, '').toLowerCase();
-  let route = location.pathname;
+  let route = location.href;
   let updateScheduled = false;
-  let emptyPluginMenu = false;
+  let pluginAvailability = 'unknown';
 
   function findPluginRow() {
     const headings = document.querySelectorAll('span, p, div, h1, h2, h3, h4, [role="heading"]');
@@ -193,21 +193,26 @@
   }
 
   function hasPluginTrigger(composer) {
-    const controls = composer.parentElement.parentElement || composer.parentElement;
-    return [...controls.querySelectorAll('button, [role="button"]')].some(button => {
-      if (button.classList.contains('zeta-kitchen-entry') || !button.getClientRects().length) return false;
-      const label = [button.getAttribute('aria-label'), button.getAttribute('title'), button.dataset.testid]
-        .filter(Boolean).join(' ');
-      if (/플러그인|plugins?|(?:^|[-_ ])(?:plus|add)(?:$|[-_ ])/i.test(label)) return true;
-      const text = button.textContent.trim();
-      if (text === '+') return true;
-      if (label || text || !button.querySelector('svg')) return false;
+    let controls = composer.parentElement;
+    for (let depth = 0; depth < 4 && controls.parentElement && controls.parentElement !== document.body; depth++) {
+      controls = controls.parentElement;
+    }
+    const editor = composer.getBoundingClientRect();
+    const candidates = controls.querySelectorAll('button, [role="button"], [data-testid], [title], svg');
+    return [...candidates].some(node => {
+      if (node.closest('.zeta-kitchen-entry') || node.contains(composer) || !node.getClientRects().length) return false;
+      const bounds = node.getBoundingClientRect();
+      const onComposerRow = bounds.top < editor.bottom + 4 && bounds.bottom > editor.top - 4;
+      if (!onComposerRow || bounds.left > editor.left + 4) return false;
 
-      // Some chat layouts show a plus icon without an accessible name.
-      const bounds = button.getBoundingClientRect();
-      const editor = composer.getBoundingClientRect();
-      return Boolean(button.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        bounds.right <= editor.left + 2 && bounds.top < editor.bottom && bounds.bottom > editor.top;
+      const label = ['aria-label', 'title', 'data-testid', 'data-icon']
+        .map(attribute => node.getAttribute(attribute) || '').join(' ');
+      const text = (node.closest('button, [role="button"]') || node).textContent.trim();
+      if (/플러그인|plugin|(?:^|[-_ ])(?:plus|add)(?:$|[-_ ])/i.test(label) || /^[+＋]$/.test(text)) return true;
+
+      // Zeta can render an icon-only trigger in a wrapper next to the composer.
+      return !text && (node.matches('svg') || node.querySelector('svg')) &&
+        bounds.right <= editor.left + 4 && bounds.width > 0 && bounds.width <= 64;
     });
   }
 
@@ -227,18 +232,20 @@
 
   function addKitchenEntry() {
     updateScheduled = false;
-    if (route !== location.pathname) {
+    if (route !== location.href) {
       document.getElementById('zeta-kitchen-host')?.remove();
-      route = location.pathname;
-      emptyPluginMenu = false;
+      route = location.href;
+      pluginAvailability = 'unknown';
     }
 
     const entry = document.querySelector('.zeta-kitchen-entry');
     const menu = findPluginRow();
-    if (menu) emptyPluginMenu = !menu.hasPlugins;
+    if (menu?.hasPlugins) pluginAvailability = 'available';
+    else if (menu && pluginAvailability === 'unknown') pluginAvailability = 'empty';
     const composer = [...document.querySelectorAll(composerSelector)].find(editor => editor.getClientRects().length);
     const menuRow = menu?.hasPlugins ? menu.row : null;
-    const showShortcut = composer && !menuRow && (emptyPluginMenu || !hasPluginTrigger(composer));
+    const showShortcut = composer && !menuRow && (pluginAvailability === 'empty' ||
+      (pluginAvailability === 'unknown' && !hasPluginTrigger(composer)));
     const target = menuRow || (showShortcut ? composer.parentElement : null);
     if (!target) {
       entry?.remove();
