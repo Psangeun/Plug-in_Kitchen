@@ -107,11 +107,6 @@
   };
   const themePreference = 'zetaKitchenTheme';
 
-  const menuLabels = [
-    ['일기', 'diary'],
-    ['엔딩', 'ending', 'endings'],
-    ['이벤트컷', 'eventcut', 'eventcuts', 'eventscene', 'eventscenes']
-  ];
   const menuHeadings = ['플러그인', 'plugin', 'plugins'];
   const composerSelector = 'textarea[name="message"], textarea[placeholder="내용 입력하기"], textarea[aria-label="Enter text"]';
   if (location.hostname === 'frame.pingpong.ai' && window === window.top) return;
@@ -119,25 +114,34 @@
   let route = location.pathname;
   let updateScheduled = false;
 
-  function leavesMatching(labels, root = document) {
-    return [...root.querySelectorAll('span, p, div, button, h1, h2, h3, h4, [role="heading"]')]
-      .filter(node => node.getClientRects().length && labels.includes(clean(node.textContent)) &&
-        ![...node.children].some(child => labels.includes(clean(child.textContent))));
-  }
-
   function findPluginRow() {
-    for (const heading of leavesMatching(menuHeadings)) {
-      for (let sheet = heading.parentElement; sheet && sheet !== document.body; sheet = sheet.parentElement) {
+    const action = 'button, [role="button"], [role="menuitem"], a[href]';
+    const headings = document.querySelectorAll('span, p, div, h1, h2, h3, h4, [role="heading"]');
+    for (const heading of headings) {
+      const title = clean(heading.textContent);
+      if (!menuHeadings.includes(title) || !heading.getClientRects().length ||
+          [...heading.children].some(child => clean(child.textContent) === title)) continue;
+
+      let emptySheet;
+      for (let branch = heading; branch.parentElement && branch.parentElement !== document.body; branch = branch.parentElement) {
+        const sheet = branch.parentElement;
         if (sheet.querySelector(composerSelector)) break;
-        const items = leavesMatching(menuLabels.flat(), sheet);
-        const distinct = menuLabels.filter(group => items.some(item => group.includes(clean(item.textContent))));
-        if (!items.length) continue;
-        for (let row = items[0].parentElement; row && row !== sheet; row = row.parentElement) {
-          if (row.contains(heading)) break;
-          if (distinct.length > 1 && items.every(item => row.contains(item))) return { row, sheet };
+        if (sheet.matches('dialog, [role="dialog"], [aria-modal="true"]')) emptySheet = sheet;
+        for (let sibling = branch.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
+          for (const row of [sibling, ...sibling.querySelectorAll('div, ul, section, [role="grid"], [role="menu"]')]) {
+            if (!row.getClientRects().length || row.matches(action)) continue;
+            const display = getComputedStyle(row).display;
+            const isGrid = row.matches('[role="grid"], [role="menu"]') || display === 'grid' || display === 'inline-grid';
+            const isButtonGroup = row.children.length > 0 && [...row.children].every(child =>
+              child.matches(action) || child.querySelector(action));
+            if (isGrid || (isButtonGroup && (display === 'flex' || display === 'inline-flex' || row.matches('ul')))) {
+              return { row, sheet };
+            }
+          }
         }
-        return { row: sheet, sheet };
+        if (emptySheet) break;
       }
+      if (emptySheet) return { row: emptySheet, sheet: emptySheet };
     }
     return null;
   }
@@ -146,9 +150,9 @@
     if (!sheet.isConnected || !sheet.getClientRects().length) return;
     const dialog = sheet.closest('dialog[open], [role="dialog"], [aria-modal="true"]');
     const panel = dialog || sheet;
-    const closeButton = [...panel.querySelectorAll('button')].find(button =>
+    const closeButton = [...panel.querySelectorAll('button[aria-label], button[title]')].find(button =>
       /^(닫기|플러그인 닫기|close|close plugins?)$/i.test(
-        (button.getAttribute('aria-label') || button.title || button.textContent).trim()));
+        (button.getAttribute('aria-label') || button.title || '').trim()));
     if (closeButton) {
       closeButton.click();
       return;
