@@ -26,7 +26,7 @@
   };
   const recipes = [
     {
-      name: '김치찌개', icon: '🍲', vessel: 'pot', filling: 'stew',
+      name: '김치찌개', icon: '🍲', vessel: 'pot', filling: 'stew', tableRole: 'shared',
       prep: ['kimchi', 'tofu', 'pork'], ready: [],
       loading: '냄비에 물과 재료를 넣는 중…', cooking: '보글보글 끓이는 중…'
     },
@@ -36,12 +36,17 @@
       loading: '팬에 김치와 밥을 넣는 중…', cooking: '지글지글 볶는 중…'
     },
     {
-      name: '계란말이', icon: '🍳', vessel: 'pan', filling: 'omelet',
+      name: '계란말이', icon: '🍳', vessel: 'pan', filling: 'omelet', tableRole: 'side',
       prep: ['scallion', 'egg'], ready: [],
       loading: '대파를 섞은 계란물을 붓는 중…', cooking: '계란을 익혀 돌돌 마는 중…'
     },
     {
-      name: '된장찌개', icon: '🥘', vessel: 'pot', filling: 'doenjang',
+      name: '계란후라이', icon: '🍳', vessel: 'pan', filling: 'fried-egg', tableRole: 'side',
+      prep: ['egg'], ready: [],
+      loading: '프라이팬에 달걀을 올리는 중…', cooking: '노른자는 그대로, 흰자를 익히는 중…'
+    },
+    {
+      name: '된장찌개', icon: '🥘', vessel: 'pot', filling: 'doenjang', tableRole: 'shared',
       prep: ['zucchini', 'tofu', 'scallion'], ready: ['doenjang'],
       loading: '육수에 된장과 재료를 넣는 중…', cooking: '된장찌개를 끓이는 중…'
     },
@@ -72,7 +77,7 @@
       finish: '뒤집기', finishing: '뒤집어서 노릇하게 굽는 중…'
     },
     {
-      name: '소세지구이', icon: '🌭', vessel: 'pan', filling: 'sausage',
+      name: '소세지구이', icon: '🌭', vessel: 'pan', filling: 'sausage', tableRole: 'side',
       prep: ['sausage'], ready: [],
       loading: '팬에 칼집 낸 소세지를 올리는 중…', cooking: '소세지를 굴려가며 굽는 중…'
     },
@@ -277,7 +282,14 @@
       <div class="work">
         <section class="dining-table" aria-label="식탁" hidden>
           <h2>식탁</h2>
-          <ul class="dishes"></ul>
+          <div class="table-top">
+            <div class="shared-setting">
+              <ul class="dishes side-dishes side-left" aria-label="왼쪽 반찬"></ul>
+              <ul class="dishes shared-dishes" aria-label="가운데 찌개"></ul>
+              <ul class="dishes side-dishes side-right" aria-label="오른쪽 반찬"></ul>
+            </div>
+            <ul class="dishes individual-dishes" aria-label="개인 접시"></ul>
+          </div>
         </section>
         <section class="actions" aria-label="조리 도구" aria-live="polite"></section>
       </div>`;
@@ -315,7 +327,10 @@
     });
     const actions = dialog.querySelector('.actions');
     const table = dialog.querySelector('.dining-table');
-    const dishes = dialog.querySelector('.dishes');
+    const sharedDishes = dialog.querySelector('.shared-dishes');
+    const individualDishes = dialog.querySelector('.individual-dishes');
+    const leftSides = dialog.querySelector('.side-left');
+    const rightSides = dialog.querySelector('.side-right');
     const board = dialog.querySelector('.board');
     const boardArt = dialog.querySelector('.board-art');
     const leftBurner = dialog.querySelector('.left-burner');
@@ -396,15 +411,20 @@
       const item = document.createElement('li');
       const plate = document.createElement('span');
       plate.className = 'dish-plate';
-      plate.classList.toggle('bowl', dish.vessel === 'pot');
+      plate.classList.toggle('bowl', dish.tableRole === 'shared' || dish.filling === 'ramen');
+      plate.dataset.filling = dish.filling;
       plate.setAttribute('aria-hidden', 'true');
-      plate.textContent = dish.icon;
+      const illustratedDishes = ['fried-egg', 'omelet', 'butter-toast', 'jam-toast', 'cream-pasta'];
+      if (!illustratedDishes.includes(dish.filling)) plate.textContent = dish.icon;
       const name = document.createElement('span');
       name.textContent = dish.name;
       item.append(plate, name);
       table.hidden = false;
-      dishes.append(item);
-      dishes.scrollLeft = dishes.scrollWidth;
+      if (dish.tableRole === 'shared') sharedDishes.append(item);
+      else if (dish.tableRole === 'side') {
+        const side = leftSides.children.length <= rightSides.children.length ? leftSides : rightSides;
+        side.append(item);
+      } else individualDishes.append(item);
     }
 
     function schedule(next, delay) {

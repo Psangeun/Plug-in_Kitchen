@@ -121,43 +121,68 @@ dialog[data-phase="done"] .spot { color: transparent; text-shadow: none; box-sha
 .work { padding: 13px 18px 20px; min-height: 106px; }
 .dining-table {
   margin-bottom: 13px;
-  overflow: hidden;
-  border-radius: 12px;
-  border-bottom: 4px solid #9c6243;
-  padding: 9px 10px 7px;
   color: #553625;
-  background: repeating-linear-gradient(1deg, #fff0 0 12px, #9b573022 13px 14px),
-    linear-gradient(#f4d3a2, #deb080);
 }
-dialog[data-theme="modern"] .dining-table {
-  border-bottom-color: #81919d;
-  color: #273b4b;
+.dining-table h2 { font-size: 13px; margin: 0 0 6px 5px; }
+.table-top {
+  border: 1px solid #aa7048;
+  border-bottom: 6px solid #9c6243;
+  border-radius: 23px;
+  padding: 10px 8px;
+  background: repeating-linear-gradient(2deg, #fff0 0 13px, #9b573022 14px 15px),
+    linear-gradient(#f4d3a2, #deb080);
+  box-shadow: 0 3px 6px #64401c33;
+}
+dialog[data-theme="modern"] .dining-table { color: #273b4b; }
+dialog[data-theme="modern"] .table-top {
+  border-color: #81919d;
   background: linear-gradient(165deg, #f2f7f8 30%, #dde6ea 31% 33%, #e8f0f2 34% 75%, #d2dce2);
 }
-.dining-table h2 { font-size: 13px; padding-left: 3px; }
+.shared-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.shared-setting:not(:has(li)), .individual-dishes:empty { display: none; }
+.shared-setting:not(:has(.shared-dishes li)) { grid-template-columns: 1fr 1fr; }
+.shared-setting:not(:has(.shared-dishes li)) .shared-dishes { display: none; }
 .dishes {
   display: flex;
-  gap: 12px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 5px;
   list-style: none;
   margin: 0;
-  padding: 7px 5px 4px;
+  padding: 0;
 }
+.side-dishes { flex-direction: column; align-items: center; }
+.individual-dishes { gap: 9px; }
+.shared-setting:has(li) + .individual-dishes:not(:empty) { margin-top: 12px; }
 .dishes li {
-  flex: 0 0 auto;
-  min-width: 76px;
+  min-width: 0;
   display: grid;
   justify-items: center;
-  gap: 3px;
-  font-size: 12px;
+  align-content: start;
+  gap: 5px;
+  text-align: center;
+  font-size: 11px;
   font-weight: 650;
   animation: plate-dish .38s ease-out both;
 }
+.individual-dishes li {
+  width: min(100px, 46%);
+  padding: 7px 4px 5px;
+  border-radius: 10px;
+  background: #ffe6c690;
+  box-shadow: inset 0 0 0 1px #925e4122;
+}
+dialog[data-theme="modern"] .individual-dishes li { background: #859ead38; }
 .dish-plate {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 43px;
+  width: 61px;
+  height: 41px;
   border: 2px solid #fffbef;
   border-radius: 50%;
   background: radial-gradient(ellipse, #fffdf6 55%, #ccbea6 57%, #f6e9d2 60%);
@@ -166,7 +191,52 @@ dialog[data-theme="modern"] .dining-table {
   line-height: 1;
 }
 .dish-plate.bowl { width: 55px; border-bottom: 5px solid #a56647; }
-dialog[data-theme="modern"] .dish-plate { border-color: #fff; background: #e6eef0; }
+.shared-dishes .dish-plate {
+  width: 57px;
+  height: 45px;
+  border: 3px solid #55382b;
+  background: radial-gradient(ellipse, #765247 52%, #382821 58%);
+}
+.side-dishes .dish-plate { width: 49px; height: 34px; font-size: 19px; }
+dialog[data-theme="modern"] .dish-plate:not(.bowl) { border-color: #fff; background: #e6eef0; }
+.dish-plate[data-filling="fried-egg"]::before,
+.dish-plate[data-filling="omelet"]::before {
+  content: '';
+  width: 65%;
+  height: 57%;
+  box-shadow: 0 1px 2px #78462270;
+}
+.dish-plate[data-filling="fried-egg"]::before {
+  border-radius: 44% 58% 54% 43%;
+  background: radial-gradient(circle at 48% 48%, #ffbd32 0 31%, #e3a52c 32% 35%, #fff8db 37%);
+}
+.dish-plate[data-filling="omelet"]::before {
+  border-radius: 25%;
+  transform: rotate(-12deg);
+  background: repeating-linear-gradient(90deg, #ffdb70 0 24%, #cf912d 25% 30%);
+}
+
+.dish-plate:is([data-filling="butter-toast"], [data-filling="jam-toast"])::before {
+  content: '';
+  width: 49%;
+  height: 68%;
+  border: 2px solid #ab602a;
+  border-radius: 42% 42% 16% 16%;
+  background: radial-gradient(ellipse at 48% 48%, #fff0a0 0 32%, #e8ac62 39%);
+  transform: rotate(-12deg);
+}
+.dish-plate[data-filling="jam-toast"]::before {
+  background: radial-gradient(ellipse, #af3155 0 45%, #ebb46c 51%);
+}
+.dish-plate[data-filling="cream-pasta"]::before {
+  content: '';
+  width: 67%;
+  height: 69%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 26% 43%, #b48258 0 9%, transparent 12%),
+    radial-gradient(circle at 68% 62%, #996e46 0 7%, transparent 10%),
+    repeating-radial-gradient(ellipse, #ffefcd 0 3px, #dabc83 4px 5px);
+}
 @keyframes plate-dish {
   from { opacity: 0; transform: translateY(-13px) scale(.92); }
   to { opacity: 1; transform: none; }
@@ -359,6 +429,12 @@ dialog[data-filling="fried-rice"] .food {
     radial-gradient(circle at 71% 59%, #71a44c 0 7%, transparent 9%), #f6ba64;
 }
 dialog[data-filling="omelet"] .food { background: #ffda5f; }
+dialog[data-filling="fried-egg"] .food {
+  left: 16%;
+  width: 68%;
+  border-radius: 46% 55% 40% 50%;
+  background: radial-gradient(circle at 50% 50%, #ffbc2b 0 24%, #fff9e7 28%);
+}
 dialog[data-filling="omelet"][data-phase="done"] .food {
   left: 18%;
   width: 64%;
