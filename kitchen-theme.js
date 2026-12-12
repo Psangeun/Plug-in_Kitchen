@@ -86,7 +86,6 @@ dialog[data-theme="modern"] {
   background: #f3f6f8;
 }
 dialog[data-theme="modern"] :is(.close, .settings summary) { background: #e1e9ef; }
-dialog[data-theme="modern"] .tray { color: #4d6476; }
 .scene { position: relative; background: #cae2d0; }
 .scene img { display: block; width: 100%; aspect-ratio: 1; }
 .spot {
@@ -106,7 +105,11 @@ dialog[data-theme="modern"] .tray { color: #4d6476; }
 .spot:hover, .spot[aria-pressed="true"] { border-color: #fff9; background: #286e5328; }
 .spot { box-shadow: inset 0 -24px 16px -13px #102b26cf; }
 .board { left: 34%; top: 43%; width: 29%; height: 13%; }
-.stove { left: 67%; top: 45%; width: 32%; height: 14%; }
+.burner { top: 45%; width: 16%; height: 14%; }
+.left-burner { left: 67%; }
+.right-burner { left: 83%; }
+.burner:disabled { opacity: 0; pointer-events: none; }
+.burner:not(:disabled) { border-color: #ffedb6; box-shadow: inset 0 -23px 17px -14px #322713, 0 0 13px #ffe394ad; }
 .spot:disabled { opacity: 1; }
 dialog[data-phase="menu"] .spot,
 dialog[data-phase="place"] .spot,
@@ -116,7 +119,59 @@ dialog[data-phase="done"] .spot { color: transparent; text-shadow: none; box-sha
 .spot:not(:disabled) { border-color: #fff9; background: #286e531a; }
 .spot:not(:disabled):hover { background: #286e533d; }
 .work { padding: 13px 18px 20px; min-height: 106px; }
-.tray { color: #4c625a; font-size: 13px; margin-bottom: 8px; }
+.dining-table {
+  margin-bottom: 13px;
+  overflow: hidden;
+  border-radius: 12px;
+  border-bottom: 4px solid #9c6243;
+  padding: 9px 10px 7px;
+  color: #553625;
+  background: repeating-linear-gradient(1deg, #fff0 0 12px, #9b573022 13px 14px),
+    linear-gradient(#f4d3a2, #deb080);
+}
+dialog[data-theme="modern"] .dining-table {
+  border-bottom-color: #81919d;
+  color: #273b4b;
+  background: linear-gradient(165deg, #f2f7f8 30%, #dde6ea 31% 33%, #e8f0f2 34% 75%, #d2dce2);
+}
+.dining-table h2 { font-size: 13px; padding-left: 3px; }
+.dishes {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  list-style: none;
+  margin: 0;
+  padding: 7px 5px 4px;
+}
+.dishes li {
+  flex: 0 0 auto;
+  min-width: 76px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 650;
+  animation: plate-dish .38s ease-out both;
+}
+.dish-plate {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 43px;
+  border: 2px solid #fffbef;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #fffdf6 55%, #ccbea6 57%, #f6e9d2 60%);
+  box-shadow: 0 3px 3px #48301f55;
+  font-size: 25px;
+  line-height: 1;
+}
+.dish-plate.bowl { width: 55px; border-bottom: 5px solid #a56647; }
+dialog[data-theme="modern"] .dish-plate { border-color: #fff; background: #e6eef0; }
+@keyframes plate-dish {
+  from { opacity: 0; transform: translateY(-13px) scale(.92); }
+  to { opacity: 1; transform: none; }
+}
+
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .actions p, textarea { width: 100%; }
 .actions button {
@@ -281,7 +336,7 @@ dialog[data-theme="modern"][data-vessel="pan"] .vessel::after {
 dialog[data-phase="place"] .vessel,
 dialog[data-phase="load"] .vessel,
 dialog[data-phase="cook"] .vessel,
-dialog[data-phase="done"] .vessel { display: block; }
+dialog:is([data-phase="drain"], [data-phase="pan-ready"]) .vessel { display: block; }
 dialog[data-phase="place"] .vessel { animation: set-down .36s ease-out; }
 @keyframes set-down {
   from { transform: translateY(-110%); opacity: 0; }
@@ -312,7 +367,7 @@ dialog[data-filling="omelet"][data-phase="done"] .food {
 }
 dialog[data-vessel="pan"] .food { height: 40%; }
 dialog[data-phase="cook"] .food,
-dialog[data-phase="done"] .food { display: block; }
+dialog[data-phase="drain"] .food { display: block; }
 dialog[data-phase="load"] .pour {
   display: block;
   z-index: 2;
@@ -392,15 +447,15 @@ dialog[data-vessel="toaster"][data-phase="cook"] .toaster-body::after {
   border-radius: 40% 40% 12% 12%;
   background: #edb86b;
 }
-dialog[data-vessel="toaster"]:is([data-phase="load"], [data-phase="finish"], [data-phase="finishing"], [data-phase="done"]) .toast-slice { display: block; }
+dialog[data-vessel="toaster"]:is([data-phase="load"], [data-phase="finish"], [data-phase="finishing"]) .toast-slice { display: block; }
 dialog[data-vessel="toaster"][data-phase="load"] .toast-slice { animation: toast-drop .62s ease-in both; }
 dialog[data-vessel="toaster"][data-phase="finish"] .toast-slice { animation: toast-pop .35s ease-out both; }
 @keyframes toast-drop { from { transform: translateY(-25%); } to { transform: translateY(95%); opacity: 0; } }
 @keyframes toast-pop { from { transform: translateY(85%); } 65% { transform: translateY(-25%); } }
-dialog[data-filling="butter-toast"]:is([data-phase="finishing"], [data-phase="done"]) .toast-slice {
+dialog[data-filling="butter-toast"]:is([data-phase="finishing"]) .toast-slice {
   background: radial-gradient(ellipse, #fff0a0 0 33%, #edb86b 38%);
 }
-dialog[data-filling="jam-toast"]:is([data-phase="finishing"], [data-phase="done"]) .toast-slice {
+dialog[data-filling="jam-toast"]:is([data-phase="finishing"]) .toast-slice {
   background: radial-gradient(ellipse, #aa2248 0 50%, #edb86b 56%);
 }
 dialog[data-vessel="toaster"] :is(.vessel, .pour) { display: none; }
@@ -415,6 +470,9 @@ dialog[data-vessel="pan"][data-phase="finishing"] .food { animation: flip .6s ea
 @keyframes flip { 50% { transform: translateY(-85%) rotateX(180deg); } to { transform: rotateX(360deg); } }
 dialog[data-filling="doenjang"] .food {
   background: radial-gradient(circle at 25% 42%, #e7c8a0 0 9%, transparent 12%), radial-gradient(circle at 65% 55%, #91a752 0 13%, transparent 16%), #9e602d;
+}
+dialog[data-filling="pasta-water"] .food {
+  background: repeating-radial-gradient(ellipse, #f6d48a 0 2px, #b5d6d7 3px 5px, #dfb767 6px 7px);
 }
 dialog[data-filling="ramen"] .food, dialog[data-filling="pasta"] .food {
   background: repeating-radial-gradient(ellipse, #e58b32 0 2px, #f2c668 3px 4px, #b9502b 5px 6px);
@@ -436,6 +494,7 @@ dialog[data-filling="sausage"] .food {
 }
 @media (prefers-reduced-motion: reduce) {
   .ingredient-pile.just-prepared,
+  .dishes li,
   dialog[data-phase="place"] .vessel,
   dialog[data-phase="load"] .pour,
   dialog .toast-slice, dialog .food, .steam { animation: none !important; }
