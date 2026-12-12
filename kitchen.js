@@ -27,79 +27,94 @@
   const recipes = [
     {
       name: '김치찌개', icon: '🍲', vessel: 'pot', filling: 'stew', tableRole: 'shared',
+      story: '도마 위에 김치와 두부, 돼지고기를 올려 먹기 좋은 크기로 썬다. 냄비에 물과 손질한 재료를 넣고, 김치 국물이 배어 나오도록 보글보글 끓인다',
       prep: ['kimchi', 'tofu', 'pork'], ready: [],
       loading: '냄비에 물과 재료를 넣는 중…', cooking: '보글보글 끓이는 중…'
     },
     {
       name: '김치볶음밥', icon: '🍛', vessel: 'pan', filling: 'fried-rice',
+      story: '김치와 대파를 잘게 썬다. 달군 프라이팬에 밥과 함께 넣고, 밥알에 김치 양념이 골고루 배도록 주걱으로 풀어가며 볶는다',
       prep: ['kimchi', 'scallion'], ready: ['rice'],
       loading: '팬에 김치와 밥을 넣는 중…', cooking: '지글지글 볶는 중…'
     },
     {
       name: '계란말이', icon: '🍳', vessel: 'pan', filling: 'omelet', tableRole: 'side',
+      story: '대파를 잘게 썰고 달걀을 깨서 섞는다. 프라이팬에 달걀물을 얇게 펴 붓고 가장자리가 익으면 끝부터 돌돌 말아 올린다',
       prep: ['scallion', 'egg'], ready: [],
       loading: '대파를 섞은 계란물을 붓는 중…', cooking: '계란을 익혀 돌돌 마는 중…'
     },
     {
       name: '계란후라이', icon: '🍳', vessel: 'pan', filling: 'fried-egg', tableRole: 'side',
+      story: '달걀을 깨뜨려 달군 팬에 조심스레 올린다. 노른자가 터지지 않게 그대로 두고, 투명했던 흰자가 하얗게 익을 때까지 기다린다',
       prep: ['egg'], ready: [],
       loading: '프라이팬에 달걀을 올리는 중…', cooking: '노른자는 그대로, 흰자를 익히는 중…'
     },
     {
       name: '오므라이스', icon: '🍳', vessel: 'pan', filling: 'omurice',
+      story: '양파를 잘게 썰고 달걀을 깨어 둔다. 팬에 양파와 밥을 볶은 다음, 얇고 부드럽게 익힌 달걀로 볶음밥을 감싼다',
       prep: ['onion', 'egg'], ready: ['rice'], decoration: 'ketchup',
       loading: '팬에 양파와 밥을 넣어 볶는 중…', cooking: '볶음밥을 부드러운 달걀로 감싸는 중…'
     },
     {
       name: '된장찌개', icon: '🥘', vessel: 'pot', filling: 'doenjang', tableRole: 'shared',
+      story: '애호박과 두부를 한입 크기로 자르고 대파를 송송 썬다. 냄비에 육수를 붓고 된장을 풀어, 썰어 둔 재료와 함께 구수한 향이 날 때까지 끓인다',
       prep: ['zucchini', 'tofu', 'scallion'], ready: ['doenjang'],
       loading: '육수에 된장과 재료를 넣는 중…', cooking: '된장찌개를 끓이는 중…'
     },
     {
       name: '라면', icon: '🍜', vessel: 'pot', filling: 'ramen',
+      story: '대파를 송송 썰어 둔다. 냄비의 물이 끓으면 면과 수프를 넣고 젓가락으로 면을 풀어 준다. 면이 부드럽게 풀리면 대파를 넣는다',
       prep: ['scallion'], ready: ['ramen'],
       loading: '끓는 물에 면과 수프를 넣는 중…', cooking: '면이 풀어지며 보글보글…'
     },
     {
       name: '카레', icon: '🍛', vessel: 'pot', filling: 'curry',
+      story: '감자와 당근, 양파를 썬다. 냄비에 채소와 카레 가루를 넣고 감자가 부드러워질 때까지 끓여 소스를 걸쭉하게 만든다',
       prep: ['potato', 'carrot', 'onion'], ready: ['curry'],
       loading: '냄비에 채소와 카레 가루를 넣는 중…', cooking: '카레를 걸쭉하게 끓이는 중…'
     },
     {
       name: '토마토 파스타', icon: '🍝', vessel: 'pan', filling: 'pasta', boilFirst: true,
+      story: '마늘과 양파를 다진 뒤 냄비에서 파스타 면을 삶아 물기를 뺀다. 삶은 면을 프라이팬으로 옮겨 다진 재료와 토마토소스를 넣고 면에 소스가 고루 묻도록 버무린다',
       prep: ['garlic', 'onion'], ready: ['pasta', 'tomato'],
       loading: '삶은 면을 프라이팬으로 옮기고 토마토소스를 넣는 중…', cooking: '면과 소스를 버무리는 중…'
     },
     {
       name: '크림 파스타', icon: '🍝', vessel: 'pan', filling: 'cream-pasta', boilFirst: true,
+      story: '버섯과 양파를 썰고 냄비에서 파스타 면을 삶는다. 물기를 뺀 면을 프라이팬에 옮겨 버섯, 양파, 크림소스와 함께 버무린다. 크림소스가 면에 부드럽게 감기도록 살짝 졸인다',
       prep: ['mushroom', 'onion'], ready: ['pasta', 'cream'],
       loading: '삶은 면에 버섯과 크림소스를 넣는 중…', cooking: '크림소스를 걸쭉하게 졸이는 중…'
     },
     {
       name: '팬케이크', icon: '🥞', vessel: 'pan', filling: 'pancake', category: 'snack',
+      story: '달군 프라이팬에 반죽을 동그랗게 붓는다. 반죽 표면에 작은 기포가 올라오면 한 번 뒤집고, 반대쪽도 노릇해질 때까지 굽는다',
       prep: [], ready: ['batter'],
       loading: '팬에 반죽을 붓는 중…', cooking: '반죽 위로 기포가 올라오는 중…',
       finish: '뒤집기', finishing: '뒤집어서 노릇하게 굽는 중…'
     },
     {
       name: '소세지구이', icon: '🌭', vessel: 'pan', filling: 'sausage', tableRole: 'side',
+      story: '소세지에 칼집을 낸 뒤 달군 팬 위에 올린다. 칼집이 벌어지고 겉면이 고르게 익도록 굴려가며 굽는다',
       prep: ['sausage'], ready: [],
       loading: '팬에 칼집 낸 소세지를 올리는 중…', cooking: '소세지를 굴려가며 굽는 중…'
     },
     {
       name: '프렌치토스트', icon: '🍞', vessel: 'pan', filling: 'french-toast', category: 'snack',
+      story: '달걀을 깨서 풀고 식빵을 계란물에 적신다. 팬에서 한쪽이 노릇해지면 뒤집어 반대쪽도 익힌다',
       prep: ['egg'], ready: ['bread'],
       loading: '계란물에 적신 식빵을 팬에 올리는 중…', cooking: '식빵의 첫 면을 굽는 중…',
       finish: '뒤집기', finishing: '반대쪽도 노릇하게 굽는 중…'
     },
     {
       name: '버터 토스트', icon: '🧈', vessel: 'toaster', filling: 'butter-toast', category: 'snack',
+      story: '식빵을 토스트기에 넣어 바삭하게 굽는다. 빵이 튀어 올라오면 냉장고에서 꺼낸 버터를 올리고, 남은 열에 녹는 버터를 빵 위에 펴 바른다',
       prep: [], ready: ['bread'], fridgeItem: 'butter', decoration: 'butter',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '버터 바르기', finishing: '따뜻한 토스트 위에 버터를 녹이는 중…'
     },
     {
       name: '잼 토스트', icon: '🍓', vessel: 'toaster', filling: 'jam-toast', category: 'snack',
+      story: '식빵을 토스트기에 넣어 노릇하게 굽는다. 바삭해진 빵 위에 냉장고에서 꺼낸 딸기잼을 올려 골고루 펴 바른다',
       prep: [], ready: ['bread'], fridgeItem: 'jam', decoration: 'jam',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '잼 바르기', finishing: '토스트에 딸기잼을 펴 바르는 중…'
@@ -265,6 +280,17 @@
     }
   }
 
+  function buildServingDraft(dishes, ketchupDrawn) {
+    return dishes.map((dish, index) => {
+      const prefix = index === 0 ? '' : index === dishes.length - 1 ? '마지막으로 ' : '이어서 ';
+      const garnish = dish.decoration === 'ketchup' && ketchupDrawn
+        ? '. 달걀 위에는 케첩으로 그림을 그린다' : '';
+      const plate = dish.vessel === 'pot' ? '그릇을' : '접시를';
+      return '*' + prefix + dish.story + garnish + '. 완성한 ' + dish.name +
+        ' 한 ' + plate + ' 식탁에 올린다.*';
+    }).join('\n\n');
+  }
+
   function tryDraft(text) {
     const selector = 'textarea, input[type="text"], [contenteditable="true"], [contenteditable="plaintext-only"]';
     const editors = [...document.querySelectorAll(selector)].filter(editor =>
@@ -419,6 +445,7 @@
     const fridgeItem = dialog.querySelector('.fridge-item');
     const pour = dialog.querySelector('.pour');
     const completed = [];
+    let ketchupDrawn = false;
     let recipe;
     let prepared = 0;
     let cuts = 0;
@@ -582,6 +609,7 @@
 
     function plateDish(dish) {
       completed.push(dish);
+      if (dish.decoration === 'ketchup') ketchupDrawn = hasDecoration;
       const item = document.createElement('li');
       const plate = document.createElement('span');
       plate.className = 'dish-plate';
@@ -652,11 +680,7 @@
         return;
       }
       button('차려주기', () => {
-        const serving = recipe.vessel === 'pot' ? ' 그릇을' : ' 접시를';
-        const message = completed.length === 1
-          ? '*갓 만든 ' + recipe.name + ' 한' + serving + ' 식탁에 차려 준다.*'
-          : '*갓 만든 요리들을 한꺼번에 식탁에 차려 준다. 오늘의 메뉴는 ' +
-            completed.map(dish => dish.name).join(', ') + '.*';
+        const message = buildServingDraft(completed, ketchupDrawn);
         dialog.close();
         if (pluginSheet) dismissPluginMenu(pluginSheet);
         if (tryDraft(message)) {
