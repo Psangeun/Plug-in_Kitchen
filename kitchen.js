@@ -326,22 +326,6 @@
           <span class="grip"></span><span class="food"></span><span class="steam"></span>
         </div>
         <span class="pour" aria-hidden="true"></span>
-        <section class="fridge-view" aria-label="냉장고 안">
-          <h2>냉장고</h2>
-          <div class="fridge-shelves">
-            <button class="fridge-pick milk" type="button" data-item="milk"><span aria-hidden="true">🥛</span>우유</button>
-            <button class="fridge-pick jam-jar" type="button" data-item="jam"><span aria-hidden="true">🍓</span>딸기잼</button>
-            <button class="fridge-pick butter-pack" type="button" data-item="butter"><span aria-hidden="true">🧈</span>버터</button>
-            <button class="fridge-pick eggs" type="button" data-item="egg"><span aria-hidden="true">🥚</span>달걀</button>
-          </div>
-        </section>
-        <section class="stir-view" aria-label="냄비 확대">
-          <div class="stir-heading"><strong class="stir-title"></strong><span class="stir-steps"></span></div>
-          <button class="stir-pot" type="button" aria-label="냄비 젓기">
-            <span class="stir-soup" aria-hidden="true"></span>
-            <span class="stir-spoon" aria-hidden="true"></span>
-          </button>
-        </section>
         <div class="chop-view">
           <div class="chop-heading" aria-hidden="true">
             <strong class="chop-ingredient"></strong>
@@ -417,20 +401,11 @@
     const toaster = dialog.querySelector('.toaster');
     const fridge = dialog.querySelector('.fridge');
     const fridgeItem = dialog.querySelector('.fridge-item');
-    const fridgeView = dialog.querySelector('.fridge-view');
-    const stirPot = dialog.querySelector('.stir-pot');
-    const stirTitle = dialog.querySelector('.stir-title');
-    const stirSteps = dialog.querySelector('.stir-steps');
     const pour = dialog.querySelector('.pour');
     const completed = [];
     let recipe;
     let prepared = 0;
     let cuts = 0;
-    let stirs = 0;
-    let stirPointer;
-    let stirAngle = 0;
-    let stirArc = 0;
-    let draggedStir = false;
     let pastaBoiled = false;
     let phase = 'menu';
     let timer;
@@ -518,8 +493,6 @@
       recipe = selected;
       prepared = 0;
       cuts = 0;
-      stirs = 0;
-      stirPot.style.removeProperty('--turn');
       pastaBoiled = false;
       phase = recipe.prep.length ? 'prep' : 'ready';
       render();
@@ -558,10 +531,9 @@
         if (phase === 'done' || phase === 'finish') actions.querySelector('button')?.focus();
         if (phase === 'pan-ready') rightBurner.focus();
         if (phase === 'fridge') fridge.focus();
-        if (phase === 'stir') stirPot.focus();
         if (phase === 'load') schedule('cook', 650);
         if (phase === 'cook') {
-          const afterCooking = recipe.fridgeItem ? 'fridge' : recipe.vessel === 'pot' ? 'stir' : recipe.finish ? 'finish' : 'done';
+          const afterCooking = recipe.fridgeItem ? 'fridge' : recipe.finish ? 'finish' : 'done';
           schedule(recipe.boilFirst && !pastaBoiled ? 'drain' : afterCooking, 1450);
         }
         if (phase === 'drain') schedule('pan-ready', 600);
@@ -698,13 +670,6 @@
         label('p', boilingPasta ? '면을 삶는 중…' : recipe.cooking);
       } else if (phase === 'fridge') {
         label('p', '냉장고를 눌러 ' + spread.name + ' 꺼내기');
-      } else if (phase === 'fridge-open') {
-        label('p', '선반에서 ' + spread.name + ' 찾기');
-      } else if (phase === 'stir') {
-        stirTitle.textContent = recipe.name;
-        stirSteps.textContent = stirs + ' / 3';
-        stirPot.setAttribute('aria-label', '냄비 젓기, ' + stirs + '/3');
-        label('p', stirs === 3 ? '젓기 완료' : '냄비 안을 둥글게 저어 주세요. 눌러서 저을 수도 있어요.');
       } else if (phase === 'finish') {
         if (spread) label('p', spread.name + ' 꺼내기 완료');
         button(recipe.finish, () => {
@@ -783,60 +748,9 @@
     for (const spot of [leftBurner, rightBurner, toaster]) spot.addEventListener('click', startCooking);
     fridge.addEventListener('click', () => {
       if (phase !== 'fridge') return;
-      phase = 'fridge-open';
-      render();
-      fridgeView.querySelector('button')?.focus();
-    });
-    fridgeView.addEventListener('click', event => {
-      const item = event.target.closest('[data-item]');
-      if (phase !== 'fridge-open' || !item) return;
-      if (item.dataset.item !== recipe.fridgeItem) {
-        const status = actions.querySelector('p');
-        status.textContent = '찾을 재료 · ' + ingredients[recipe.fridgeItem].name;
-        return;
-      }
       phase = 'finish';
       render();
       actions.querySelector('button')?.focus();
-    });
-
-    function stirOnce() {
-      if (phase !== 'stir' || stirs >= 3) return;
-      stirs++;
-      stirPot.style.setProperty('--turn', (stirs * 118) + 'deg');
-      render();
-      if (stirs === 3) schedule('done', 460);
-    }
-
-    function pointerAngle(event) {
-      const bounds = stirPot.getBoundingClientRect();
-      return Math.atan2(event.clientY - (bounds.top + bounds.height / 2),
-        event.clientX - (bounds.left + bounds.width / 2));
-    }
-
-    stirPot.addEventListener('pointerdown', event => {
-      if (phase !== 'stir' || !event.isPrimary || event.button !== 0) return;
-      stirPointer = event.pointerId;
-      stirAngle = pointerAngle(event);
-      stirArc = 0;
-      draggedStir = false;
-      stirPot.setPointerCapture(stirPointer);
-    });
-    stirPot.addEventListener('pointermove', event => {
-      if (phase !== 'stir' || event.pointerId !== stirPointer || stirs >= 3) return;
-      const nextAngle = pointerAngle(event);
-      const delta = nextAngle - stirAngle;
-      stirAngle = nextAngle;
-      stirArc += Math.atan2(Math.sin(delta), Math.cos(delta));
-      if (Math.abs(stirArc) < Math.PI / 2) return;
-      draggedStir = true;
-      stirArc = 0;
-      stirOnce();
-    });
-    stirPot.addEventListener('lostpointercapture', () => { stirPointer = undefined; });
-    stirPot.addEventListener('click', event => {
-      if (!event.detail || !draggedStir) stirOnce();
-      draggedStir = false;
     });
     document.body.append(host);
     dialog.showModal();
