@@ -71,7 +71,7 @@
       loading: '삶은 면에 버섯과 크림소스를 넣는 중…', cooking: '크림소스를 걸쭉하게 졸이는 중…'
     },
     {
-      name: '팬케이크', icon: '🥞', vessel: 'pan', filling: 'pancake',
+      name: '팬케이크', icon: '🥞', vessel: 'pan', filling: 'pancake', category: 'snack',
       prep: [], ready: ['batter'],
       loading: '팬에 반죽을 붓는 중…', cooking: '반죽 위로 기포가 올라오는 중…',
       finish: '뒤집기', finishing: '뒤집어서 노릇하게 굽는 중…'
@@ -82,19 +82,19 @@
       loading: '팬에 칼집 낸 소세지를 올리는 중…', cooking: '소세지를 굴려가며 굽는 중…'
     },
     {
-      name: '프렌치토스트', icon: '🍞', vessel: 'pan', filling: 'french-toast',
+      name: '프렌치토스트', icon: '🍞', vessel: 'pan', filling: 'french-toast', category: 'snack',
       prep: ['egg'], ready: ['bread'],
       loading: '계란물에 적신 식빵을 팬에 올리는 중…', cooking: '식빵의 첫 면을 굽는 중…',
       finish: '뒤집기', finishing: '반대쪽도 노릇하게 굽는 중…'
     },
     {
-      name: '버터 토스트', icon: '🧈', vessel: 'toaster', filling: 'butter-toast',
+      name: '버터 토스트', icon: '🧈', vessel: 'toaster', filling: 'butter-toast', category: 'snack',
       prep: [], ready: ['bread'], fridgeItem: 'butter',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '버터 바르기', finishing: '따뜻한 토스트 위에 버터를 녹이는 중…'
     },
     {
-      name: '잼 토스트', icon: '🍓', vessel: 'toaster', filling: 'jam-toast',
+      name: '잼 토스트', icon: '🍓', vessel: 'toaster', filling: 'jam-toast', category: 'snack',
       prep: [], ready: ['bread'], fridgeItem: 'jam',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '잼 바르기', finishing: '토스트에 딸기잼을 펴 바르는 중…'
@@ -531,8 +531,53 @@
         button('요리 추가', () => {
           phase = 'menu';
           render();
-          actions.querySelector('button:not(:disabled)')?.focus();
+          actions.querySelector('select')?.focus();
         });
+      }
+    }
+
+    function renderRecipeMenu() {
+      const groups = [
+        { id: 'main', name: '메인 요리' },
+        { id: 'side', name: '반찬' },
+        { id: 'snack', name: '디저트·간식' }
+      ];
+      const select = label('select', '', 'recipe-select');
+      select.setAttribute('aria-label', '만들 요리 선택');
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '요리를 선택해 주세요';
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      select.append(placeholder);
+      for (const { id, name } of groups) {
+        const group = document.createElement('optgroup');
+        group.label = name;
+        for (const choice of recipes) {
+          const category = choice.category || (choice.tableRole === 'side' ? 'side' : 'main');
+          if (category !== id) continue;
+          const option = document.createElement('option');
+          option.value = choice.filling;
+          option.disabled = completed.includes(choice);
+          option.textContent = choice.icon + ' ' + choice.name + (option.disabled ? ' · 완료' : '');
+          group.append(option);
+        }
+        select.append(group);
+      }
+      const make = button('만들기', () => {
+        const selected = recipes.find(choice => choice.filling === select.value);
+        if (selected) startRecipe(selected);
+      }, 'primary');
+      make.disabled = true;
+      select.addEventListener('change', () => {
+        make.disabled = !select.value;
+      });
+      if (completed.length) {
+        button('돌아가기', () => {
+          phase = 'done';
+          render();
+          actions.querySelector('button')?.focus();
+        }, 'recipe-back');
       }
     }
 
@@ -555,19 +600,7 @@
       renderBoard();
       actions.replaceChildren();
       if (phase === 'menu') {
-        label('h2', '어떤 요리를 만들까요?');
-        for (const choice of recipes) {
-          const done = completed.includes(choice);
-          const title = choice.icon + ' ' + choice.name + (done ? ' · 완료' : '');
-          button(title, () => startRecipe(choice)).disabled = done;
-        }
-        if (completed.length) {
-          button('돌아가기', () => {
-            phase = 'done';
-            render();
-            actions.querySelector('button')?.focus();
-          });
-        }
+        renderRecipeMenu();
       } else if (phase === 'prep') {
         label('p', '도마를 눌러 ' + ingredients[next].name + ' ' + action + ' · ' + prepared + '/' + recipe.prep.length);
       } else if (phase === 'ready') {

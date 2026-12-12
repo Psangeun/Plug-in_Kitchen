@@ -572,7 +572,19 @@ dialog[data-filling="jam-toast"]:is([data-phase="finishing"]) .toast-slice {
   background: radial-gradient(ellipse, #aa2248 0 50%, #edb86b 56%);
 }
 dialog[data-vessel="toaster"] :is(.vessel, .pour) { display: none; }
-dialog[data-phase="menu"] .actions > button { flex: 1 0 24%; }
+.recipe-select {
+  flex: 1 1 150px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid #b5c6b9;
+  border-radius: 10px;
+  color: inherit;
+  background: #fffdf8;
+  font: inherit;
+}
+.recipe-select:focus-visible { outline: 3px solid #8d50dd; outline-offset: 2px; }
+.actions .recipe-back { margin-left: auto; }
 dialog:is([data-phase="finish"], [data-phase="finishing"]) .spot:not(.toaster) {
   color: transparent;
   text-shadow: none;
