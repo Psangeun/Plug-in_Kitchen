@@ -129,12 +129,55 @@
         if (!items.length) continue;
         for (let row = items[0].parentElement; row && row !== sheet; row = row.parentElement) {
           if (row.contains(heading)) break;
-          if (distinct.length > 1 && items.every(item => row.contains(item))) return row;
+          if (distinct.length > 1 && items.every(item => row.contains(item))) return { row, sheet };
         }
-        return sheet;
+        return { row: sheet, sheet };
       }
     }
     return null;
+  }
+
+  function dismissPluginMenu(sheet) {
+    if (!sheet.isConnected || !sheet.getClientRects().length) return;
+    const dialog = sheet.closest('dialog[open], [role="dialog"], [aria-modal="true"]');
+    const panel = dialog || sheet;
+    const closeButton = [...panel.querySelectorAll('button')].find(button =>
+      /^(닫기|플러그인 닫기|close|close plugins?)$/i.test(
+        (button.getAttribute('aria-label') || button.title || button.textContent).trim()));
+    if (closeButton) {
+      closeButton.click();
+      return;
+    }
+    if (dialog instanceof HTMLDialogElement) {
+      dialog.requestClose();
+      return;
+    }
+
+    const bounds = sheet.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    const points = [[8, height / 2], [width - 8, height / 2], [width / 2, 8], [width / 2, height - 8]];
+    for (const [x, y] of points) {
+      if (x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom) continue;
+      const target = document.elementFromPoint(x, y);
+      if (!target || target.closest('button, a, input, textarea, [role="button"]')) continue;
+      let overlay = panel;
+      while (overlay.parentElement && overlay.parentElement !== document.body &&
+             !overlay.parentElement.querySelector(composerSelector) && !overlay.contains(target)) {
+        overlay = overlay.parentElement;
+      }
+      if (!overlay.contains(target) && !target.matches('[data-overlay], [class*="backdrop"], [class*="overlay"]')) continue;
+      if (target === document.body || target === document.documentElement || sheet.contains(target)) continue;
+      const init = { bubbles: true, cancelable: true, clientX: x, clientY: y };
+      target.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerType: 'mouse', isPrimary: true }));
+      if (sheet.isConnected && sheet.getClientRects().length) target.dispatchEvent(new MouseEvent('mousedown', init));
+      if (sheet.isConnected && sheet.getClientRects().length) target.dispatchEvent(new MouseEvent('click', init));
+      break;
+    }
+
+    if (sheet.isConnected && sheet.getClientRects().length) {
+      sheet.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+    }
   }
 
   function createEntry() {
@@ -144,7 +187,9 @@
     entry.innerHTML = '<span aria-hidden="true">🍳</span><span>주방</span>';
     entry.addEventListener('click', event => {
       event.stopPropagation();
-      openKitchen(entry);
+      const menu = findPluginRow();
+      if (menu) dismissPluginMenu(menu.sheet);
+      openKitchen(menu?.sheet);
     });
     return entry;
   }
@@ -158,8 +203,8 @@
 
     const entry = document.querySelector('.zeta-kitchen-menu');
     if (entry?.getClientRects().length) return;
-    const row = findPluginRow();
-    if (row && entry?.parentElement !== row) row.append(entry || createEntry());
+    const menu = findPluginRow();
+    if (menu && entry?.parentElement !== menu.row) menu.row.append(entry || createEntry());
   }
 
   function tryDraft(text) {
@@ -190,7 +235,7 @@
     return true;
   }
 
-  function openKitchen(entry) {
+  function openKitchen(pluginSheet) {
     if (document.getElementById('zeta-kitchen-host')) return;
     const host = document.createElement('div');
     host.id = 'zeta-kitchen-host';
@@ -291,7 +336,8 @@
       clearTimeout(timer);
       dialog.close();
       host.remove();
-      if (entry.isConnected) entry.focus();
+      if (pluginSheet) dismissPluginMenu(pluginSheet);
+      document.querySelector(composerSelector)?.focus();
     }
 
     function label(tag, content, className) {
@@ -403,6 +449,7 @@
           : '*갓 만든 요리들을 한꺼번에 식탁에 차려 준다. 오늘의 메뉴는 ' +
             completed.map(dish => dish.name).join(', ') + '.*';
         dialog.close();
+        if (pluginSheet) dismissPluginMenu(pluginSheet);
         if (tryDraft(message)) {
           host.remove();
           return;
