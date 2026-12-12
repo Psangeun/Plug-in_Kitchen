@@ -326,6 +326,16 @@
           <span class="grip"></span><span class="food"></span><span class="steam"></span>
         </div>
         <span class="pour" aria-hidden="true"></span>
+        <div class="chop-view">
+          <div class="chop-heading" aria-hidden="true">
+            <strong class="chop-ingredient"></strong>
+            <span class="chop-steps"></span>
+          </div>
+          <button class="chop-board" type="button">
+            <span class="chop-pieces" aria-hidden="true"></span>
+            <span class="chop-tool-slot" aria-hidden="true"></span>
+          </button>
+        </div>
       </div>
       <div class="work">
         <section class="dining-table" aria-label="식탁" hidden>
@@ -381,6 +391,11 @@
     const rightSides = dialog.querySelector('.side-right');
     const board = dialog.querySelector('.board');
     const boardArt = dialog.querySelector('.board-art');
+    const chopBoard = dialog.querySelector('.chop-board');
+    const chopIngredient = dialog.querySelector('.chop-ingredient');
+    const chopSteps = dialog.querySelector('.chop-steps');
+    const chopPieces = dialog.querySelector('.chop-pieces');
+    const chopToolSlot = dialog.querySelector('.chop-tool-slot');
     const leftBurner = dialog.querySelector('.left-burner');
     const rightBurner = dialog.querySelector('.right-burner');
     const toaster = dialog.querySelector('.toaster');
@@ -390,6 +405,7 @@
     const completed = [];
     let recipe;
     let prepared = 0;
+    let cuts = 0;
     let pastaBoiled = false;
     let phase = 'menu';
     let timer;
@@ -418,6 +434,39 @@
       return node;
     }
 
+    function ingredientPiece(id, cut) {
+      const piece = document.createElement('span');
+      piece.className = 'board-piece ' + id;
+      if (cut) piece.classList.add('sliced');
+      if (id !== 'kimchi') piece.textContent = cut && id === 'egg' ? '🥣' : ingredients[id].icon;
+      return piece;
+    }
+
+    function cutsRequired(id) {
+      return ['egg', 'scallion', 'garlic', 'sausage'].includes(id) ? 2 : 3;
+    }
+
+    function renderChopping(id, action) {
+      const limit = cutsRequired(id);
+      chopIngredient.textContent = ingredients[id].name;
+      chopSteps.textContent = (prepared + 1) + ' / ' + recipe.prep.length + '번째 재료 · ' + cuts + ' / ' + limit;
+      chopBoard.setAttribute('aria-label', ingredients[id].name + ' ' + action + ', ' + cuts + '/' + limit);
+      chopPieces.replaceChildren();
+      if (cuts < limit) {
+        const whole = ingredientPiece(id, false);
+        whole.classList.add('whole');
+        whole.style.setProperty('--remaining', 1 - cuts * 0.19);
+        chopPieces.append(whole);
+      }
+      const sliceCount = id === 'egg' || id === 'sausage' ? Number(cuts === limit) : cuts;
+      for (let index = 0; index < sliceCount; index++) chopPieces.append(ingredientPiece(id, true));
+
+      const tool = document.createElement('span');
+      tool.className = id === 'egg' ? 'chop-tool egg-tap' : 'chop-tool knife';
+      if (cuts) tool.classList.add('strike');
+      chopToolSlot.replaceChildren(tool);
+    }
+
     function renderBoard() {
       boardArt.replaceChildren();
       if (!recipe) return;
@@ -433,11 +482,7 @@
         if (phase === 'prep' && index === prepared) pile.classList.add('next');
         const pieces = preparedItem && id !== 'egg' && id !== 'sausage' ? 3 : 1;
         for (let pieceIndex = 0; pieceIndex < pieces; pieceIndex++) {
-          const piece = document.createElement('span');
-          piece.className = 'board-piece ' + id;
-          if (preparedItem) piece.classList.add('sliced');
-          if (id !== 'kimchi') piece.textContent = preparedItem && id === 'egg' ? '🥣' : ingredients[id].icon;
-          pile.append(piece);
+          pile.append(ingredientPiece(id, preparedItem));
         }
         boardArt.append(pile);
       }
@@ -447,6 +492,7 @@
       if (phase !== 'menu' || completed.includes(selected)) return;
       recipe = selected;
       prepared = 0;
+      cuts = 0;
       pastaBoiled = false;
       phase = recipe.prep.length ? 'prep' : 'ready';
       render();
@@ -602,7 +648,11 @@
       if (phase === 'menu') {
         renderRecipeMenu();
       } else if (phase === 'prep') {
-        label('p', '도마를 눌러 ' + ingredients[next].name + ' ' + action + ' · ' + prepared + '/' + recipe.prep.length);
+        label('p', '도마를 눌러 재료 손질하기');
+      } else if (phase === 'chopping') {
+        renderChopping(next, action);
+        label('p', cuts === cutsRequired(next) ? '손질 완료' : '재료를 눌러 ' + action)
+          .setAttribute('aria-hidden', 'true');
       } else if (phase === 'ready') {
         const prompt = boilingPasta ? '왼쪽 화구를 눌러 면을 삶아 주세요.'
           : recipe.vessel === 'toaster' ? '토스트기를 눌러 주세요.'
@@ -646,13 +696,28 @@
     });
     board.addEventListener('click', () => {
       if (phase !== 'prep') return;
-      const sliced = prepared;
-      prepared++;
-      if (prepared === recipe.prep.length) phase = 'ready';
+      phase = 'chopping';
       render();
-      boardArt.children[sliced]?.classList.add('just-prepared');
-      if (phase === 'ready') activeAppliance().focus();
+      chopBoard.focus();
     });
+    chopBoard.addEventListener('click', () => {
+      if (phase !== 'chopping') return;
+      const required = cutsRequired(recipe.prep[prepared]);
+      if (cuts >= required) return;
+      cuts++;
+      render();
+      if (cuts < required) return;
+
+      timer = setTimeout(() => {
+        if (!host.isConnected) return;
+        prepared++;
+        cuts = 0;
+        if (prepared === recipe.prep.length) phase = 'ready';
+        render();
+        if (phase === 'ready') activeAppliance().focus();
+      }, 380);
+    });
+
     function activeAppliance() {
       if (recipe.vessel === 'toaster') return toaster;
       if (recipe.vessel === 'pot' || (recipe.boilFirst && !pastaBoiled)) return leftBurner;

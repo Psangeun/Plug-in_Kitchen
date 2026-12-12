@@ -621,8 +621,131 @@ dialog[data-filling="sausage"] .food {
   left: 19%; width: 62%; border-radius: 99px;
   background: repeating-linear-gradient(110deg, #b15535 0 7px, #723a2c 8px 9px);
 }
+.chop-view {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  align-content: center;
+  gap: 8%;
+  padding: 8% 7%;
+  background: linear-gradient(#522b1794, #4a291b70 45%, #452411ba);
+}
+dialog[data-phase="chopping"] .scene { overflow: hidden; }
+dialog[data-phase="chopping"] .scene > img {
+  transform-origin: 49% 50%;
+  animation: zoom-counter .27s ease-out both;
+}
+dialog[data-phase="chopping"] .chop-view { display: grid; }
+dialog[data-phase="chopping"] .dining-table { display: none; }
+@keyframes zoom-counter { to { transform: scale(2.4); filter: blur(2px); } }
+.chop-heading {
+  justify-self: center;
+  display: grid;
+  gap: 1px;
+  min-width: 44%;
+  padding: 6px 14px;
+  text-align: center;
+  color: #402b22;
+  background: #fff7e8;
+  border-radius: 15px;
+  box-shadow: 0 4px 16px #3620164d;
+}
+.chop-ingredient { font-size: clamp(16px, 5vw, 25px); }
+.chop-steps { font-size: 13px; }
+.chop-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.8;
+  border: 3px solid #f7d697;
+  border-bottom: 9px solid #a76b3b;
+  border-radius: 19% 19% 12% 12% / 20% 20% 14% 14%;
+  background: repeating-linear-gradient(4deg, #bb713500 0 12px, #bb71352e 13px 15px),
+    linear-gradient(150deg, #f8d9a0, #deb173);
+  box-shadow: inset 0 0 0 7px #c4885059, 0 15px 23px #30170d77;
+  transform-origin: center;
+  animation: board-closeup .28s ease-out both;
+}
+@keyframes board-closeup {
+  from { transform: translateY(5%) scale(.36); opacity: .6; }
+  to { transform: none; opacity: 1; }
+}
+.chop-board:active { box-shadow: inset 0 0 0 7px #c4885059, 0 10px 18px #30170d77; }
+dialog[data-theme="modern"] .chop-board {
+  border-color: #b8a18a;
+  border-bottom-color: #685446;
+  background: repeating-linear-gradient(4deg, #ead4b400 0 14px, #e6cc9c26 15px 17px),
+    linear-gradient(149deg, #b5936e, #927456);
+  box-shadow: inset 0 0 0 7px #624a364d, 0 15px 23px #1c1c1f77;
+}
+.chop-pieces {
+  position: absolute;
+  inset: 10% 11% 13%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3%;
+}
+.chop-pieces .board-piece { font-size: clamp(29px, 12vw, 76px); }
+.chop-pieces .board-piece.whole { scale: var(--remaining, 1); }
+.chop-pieces .board-piece.sliced {
+  font-size: clamp(19px, 7vw, 44px);
+  animation: piece-settle .18s ease-out both;
+}
+.chop-pieces .kimchi { width: 40%; height: 55%; max-height: none; }
+.chop-pieces .kimchi.sliced { width: 15%; height: 39%; }
+@keyframes piece-settle { from { translate: 0 -15%; opacity: .55; } }
+.chop-tool {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+.knife {
+  width: 42%;
+  height: 16%;
+  right: 4%;
+  top: 16%;
+  transform: rotate(-15deg);
+  transform-origin: 85% 50%;
+}
+.knife::before, .knife::after { content: ''; position: absolute; inset-block: 0; }
+.knife::before {
+  left: 0;
+  width: 71%;
+  border-radius: 60% 0 10% 8%;
+  background: linear-gradient(#8996a0 0 14%, #e9f1f7 18% 75%, #b5c6d0 81% 90%, #fff);
+  box-shadow: 0 2px 3px #46352880;
+}
+.knife::after {
+  right: 0;
+  width: 32%;
+  border-radius: 4px 32% 32% 4px;
+  background: linear-gradient(#72544b, #30272a);
+  box-shadow: 0 2px 3px #46352880;
+}
+.knife.strike { animation: knife-strike .24s ease-out; }
+@keyframes knife-strike {
+  48% { transform: translate(-16%, 98%) rotate(6deg); }
+}
+.egg-tap.strike {
+  left: 48%;
+  top: 31%;
+  height: 22%;
+  width: 2px;
+  border-radius: 2px;
+  background: #fff3d2;
+  box-shadow: 0 0 8px 3px #ffe273af;
+  animation: egg-tap .25s ease-out both;
+}
+@keyframes egg-tap {
+  from { transform: rotate(32deg) scale(.1); opacity: 1; }
+  to { transform: rotate(32deg) scale(1.8); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ingredient-pile.just-prepared,
+  dialog[data-phase="chopping"] .scene > img,
+  .chop-board, .chop-pieces .board-piece.sliced, .knife.strike, .egg-tap.strike,
   .dishes li,
   dialog .fridge-item,
   dialog[data-phase="place"] .vessel,
