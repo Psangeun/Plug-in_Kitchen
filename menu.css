@@ -23,3 +23,21 @@
   font-size: 23px;
 }
 .zeta-kitchen-entry:hover > span:first-child { background: #505050; }
+
+button.zeta-kitchen-shortcut {
+  flex: 0 0 auto;
+  flex-direction: row;
+  min-width: 0;
+  min-height: 32px;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 16px;
+  background: #383838;
+  white-space: nowrap;
+}
+button.zeta-kitchen-shortcut > span:first-child {
+  width: auto;
+  height: auto;
+  background: transparent;
+  font-size: 15px;
+}

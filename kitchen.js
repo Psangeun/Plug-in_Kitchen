@@ -107,15 +107,16 @@
   };
   const themePreference = 'zetaKitchenTheme';
 
+  const pluginAction = 'button, [role="button"], [role="menuitem"], a[href]';
   const menuHeadings = ['플러그인', 'plugin', 'plugins'];
   const composerSelector = 'textarea[name="message"], textarea[placeholder="내용 입력하기"], textarea[aria-label="Enter text"]';
   if (location.hostname === 'frame.pingpong.ai' && window === window.top) return;
   const clean = value => value.replace(/[\s-]+/g, '').toLowerCase();
   let route = location.pathname;
   let updateScheduled = false;
+  let emptyPluginMenu = false;
 
   function findPluginRow() {
-    const action = 'button, [role="button"], [role="menuitem"], a[href]';
     const headings = document.querySelectorAll('span, p, div, h1, h2, h3, h4, [role="heading"]');
     for (const heading of headings) {
       const title = clean(heading.textContent);
@@ -129,19 +130,21 @@
         if (sheet.matches('dialog, [role="dialog"], [aria-modal="true"]')) emptySheet = sheet;
         for (let sibling = branch.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
           for (const row of [sibling, ...sibling.querySelectorAll('div, ul, section, [role="grid"], [role="menu"]')]) {
-            if (!row.getClientRects().length || row.matches(action)) continue;
+            if (!row.getClientRects().length || row.matches(pluginAction)) continue;
             const display = getComputedStyle(row).display;
             const isGrid = row.matches('[role="grid"], [role="menu"]') || display === 'grid' || display === 'inline-grid';
             const isButtonGroup = row.children.length > 0 && [...row.children].every(child =>
-              child.matches(action) || child.querySelector(action));
+              child.matches(pluginAction) || child.querySelector(pluginAction));
             if (isGrid || (isButtonGroup && (display === 'flex' || display === 'inline-flex' || row.matches('ul')))) {
-              return { row, sheet };
+              const hasPlugins = [...row.querySelectorAll(pluginAction)].some(control =>
+                !control.classList.contains('zeta-kitchen-entry') && control.getClientRects().length);
+              return { row, sheet, hasPlugins };
             }
           }
         }
         if (emptySheet) break;
       }
-      if (emptySheet) return { row: emptySheet, sheet: emptySheet };
+      if (emptySheet) return { row: emptySheet, sheet: emptySheet, hasPlugins: false };
     }
     return null;
   }
@@ -189,14 +192,33 @@
     }
   }
 
+  function hasPluginTrigger(composer) {
+    const controls = composer.parentElement.parentElement || composer.parentElement;
+    return [...controls.querySelectorAll('button, [role="button"]')].some(button => {
+      if (button.classList.contains('zeta-kitchen-entry') || !button.getClientRects().length) return false;
+      const label = [button.getAttribute('aria-label'), button.getAttribute('title'), button.dataset.testid]
+        .filter(Boolean).join(' ');
+      if (/플러그인|plugins?|(?:^|[-_ ])(?:plus|add)(?:$|[-_ ])/i.test(label)) return true;
+      const text = button.textContent.trim();
+      if (text === '+') return true;
+      if (label || text || !button.querySelector('svg')) return false;
+
+      // Some chat layouts show a plus icon without an accessible name.
+      const bounds = button.getBoundingClientRect();
+      const editor = composer.getBoundingClientRect();
+      return Boolean(button.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        bounds.right <= editor.left + 2 && bounds.top < editor.bottom && bounds.bottom > editor.top;
+    });
+  }
+
   function createEntry() {
     const entry = document.createElement('button');
     entry.type = 'button';
-    entry.className = 'zeta-kitchen-entry zeta-kitchen-menu';
+    entry.className = 'zeta-kitchen-entry';
     entry.innerHTML = '<span aria-hidden="true">🍳</span><span>주방</span>';
     entry.addEventListener('click', event => {
       event.stopPropagation();
-      const menu = findPluginRow();
+      const menu = entry.classList.contains('zeta-kitchen-menu') ? findPluginRow() : null;
       if (menu) dismissPluginMenu(menu.sheet);
       openKitchen(menu?.sheet);
     });
@@ -208,12 +230,27 @@
     if (route !== location.pathname) {
       document.getElementById('zeta-kitchen-host')?.remove();
       route = location.pathname;
+      emptyPluginMenu = false;
     }
 
-    const entry = document.querySelector('.zeta-kitchen-menu');
-    if (entry?.getClientRects().length) return;
+    const entry = document.querySelector('.zeta-kitchen-entry');
     const menu = findPluginRow();
-    if (menu && entry?.parentElement !== menu.row) menu.row.append(entry || createEntry());
+    if (menu) emptyPluginMenu = !menu.hasPlugins;
+    const composer = [...document.querySelectorAll(composerSelector)].find(editor => editor.getClientRects().length);
+    const menuRow = menu?.hasPlugins ? menu.row : null;
+    const showShortcut = composer && !menuRow && (emptyPluginMenu || !hasPluginTrigger(composer));
+    const target = menuRow || (showShortcut ? composer.parentElement : null);
+    if (!target) {
+      entry?.remove();
+      return;
+    }
+    const kitchenButton = entry || createEntry();
+    kitchenButton.classList.toggle('zeta-kitchen-menu', Boolean(menuRow));
+    kitchenButton.classList.toggle('zeta-kitchen-shortcut', Boolean(showShortcut));
+    if (kitchenButton.parentElement !== target) {
+      if (menuRow) target.append(kitchenButton);
+      else target.prepend(kitchenButton);
+    }
   }
 
   function tryDraft(text) {
@@ -625,7 +662,7 @@
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['hidden', 'aria-hidden', 'data-state']
+    attributeFilter: ['hidden', 'aria-hidden', 'aria-label', 'data-state']
   });
   addKitchenEntry();
 })();
