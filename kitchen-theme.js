@@ -216,18 +216,6 @@ dialog[data-theme="modern"] .dish-plate:not(.bowl) { border-color: #fff; backgro
   background: repeating-linear-gradient(90deg, #ffdb70 0 24%, #cf912d 25% 30%);
 }
 
-.dish-plate:is([data-filling="butter-toast"], [data-filling="jam-toast"])::before {
-  content: '';
-  width: 49%;
-  height: 68%;
-  border: 2px solid #ab602a;
-  border-radius: 42% 42% 16% 16%;
-  background: radial-gradient(ellipse at 48% 48%, #fff0a0 0 32%, #e8ac62 39%);
-  transform: rotate(-12deg);
-}
-.dish-plate[data-filling="jam-toast"]::before {
-  background: radial-gradient(ellipse, #af3155 0 45%, #ebb46c 51%);
-}
 .dish-plate[data-filling="cream-pasta"]::before {
   content: '';
   width: 67%;
@@ -742,9 +730,76 @@ dialog[data-theme="modern"] .chop-board {
   to { transform: rotate(32deg) scale(1.8); opacity: 0; }
 }
 
+.decoration-view {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  align-content: center;
+  justify-items: center;
+  gap: 8%;
+  padding: 7%;
+  background: repeating-linear-gradient(5deg, transparent 0 20px, #7f43241c 21px 23px),
+    linear-gradient(135deg, #f7d49d, #a9643c);
+}
+dialog[data-theme="modern"] .decoration-view {
+  background: linear-gradient(153deg, #dce9eb 20%, #f0f4f3 23% 42%, #ced8da 44%, #a9bdc4);
+}
+dialog[data-phase="decorate"] .decoration-view { display: grid; }
+dialog[data-phase="decorate"] .dining-table { display: none; }
+.decoration-title {
+  border-radius: 12px;
+  padding: 7px 13px;
+  background: #fff8ed;
+  color: #5c382b;
+  font-size: clamp(15px, 4.5vw, 23px);
+}
+.decoration-plate {
+  display: grid;
+  place-items: center;
+  width: min(91%, 390px);
+  aspect-ratio: 1.29;
+  border: 4px solid #fffbf1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #fff9e8 62%, #c8b69b 64%, #f4e8d4 67%);
+  box-shadow: 0 12px 25px #5432167a;
+  animation: board-closeup .28s ease-out both;
+}
+.decoration-food, .plated-decoration {
+  display: block;
+  overflow: hidden;
+  background: radial-gradient(circle at 25% 30%, #bf8a43 0 1%, transparent 1.7%),
+    radial-gradient(circle at 65% 53%, #bf8a43 0 1%, transparent 1.7%),
+    radial-gradient(circle at 72% 32%, #b67c3c 0 1%, transparent 1.7%),
+    linear-gradient(135deg, #ffe5a4, #e4a65f);
+  border: 3px solid #a96634;
+  border-radius: 31% 31% 13% 13% / 35% 35% 16% 16%;
+  box-shadow: inset 0 -3px 5px #a46e3c70;
+}
+.decoration-food {
+  width: 76%;
+  aspect-ratio: 8 / 5;
+  border-width: clamp(3px, 1.6vw, 8px);
+}
+.plated-decoration { width: 69%; aspect-ratio: 8 / 5; }
+dialog[data-decoration="ketchup"] .decoration-food,
+.dish-plate[data-filling="omurice"] .plated-decoration {
+  border-color: #e7ac3f;
+  border-radius: 52% 46% 46% 47%;
+  background: linear-gradient(155deg, #fff0a8, #ffcf52 62%, #e8a835);
+}
+.decoration-canvas, .plated-decoration canvas { display: block; width: 100%; height: 100%; }
+.decoration-canvas { touch-action: none; cursor: crosshair; }
+dialog[data-filling="omurice"] .food {
+  left: 13%;
+  width: 74%;
+  border-radius: 51% 44% 45% 49%;
+  background: linear-gradient(#ffe893, #e5aa34);
+}
 @media (prefers-reduced-motion: reduce) {
   .ingredient-pile.just-prepared,
   dialog[data-phase="chopping"] .scene > img,
+  .decoration-plate,
   .chop-board, .chop-pieces .board-piece.sliced, .knife.strike, .egg-tap.strike,
   .dishes li,
   dialog .fridge-item,

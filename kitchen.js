@@ -46,6 +46,11 @@
       loading: '프라이팬에 달걀을 올리는 중…', cooking: '노른자는 그대로, 흰자를 익히는 중…'
     },
     {
+      name: '오므라이스', icon: '🍳', vessel: 'pan', filling: 'omurice',
+      prep: ['onion', 'egg'], ready: ['rice'], decoration: 'ketchup',
+      loading: '팬에 양파와 밥을 넣어 볶는 중…', cooking: '볶음밥을 부드러운 달걀로 감싸는 중…'
+    },
+    {
       name: '된장찌개', icon: '🥘', vessel: 'pot', filling: 'doenjang', tableRole: 'shared',
       prep: ['zucchini', 'tofu', 'scallion'], ready: ['doenjang'],
       loading: '육수에 된장과 재료를 넣는 중…', cooking: '된장찌개를 끓이는 중…'
@@ -89,13 +94,13 @@
     },
     {
       name: '버터 토스트', icon: '🧈', vessel: 'toaster', filling: 'butter-toast', category: 'snack',
-      prep: [], ready: ['bread'], fridgeItem: 'butter',
+      prep: [], ready: ['bread'], fridgeItem: 'butter', decoration: 'butter',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '버터 바르기', finishing: '따뜻한 토스트 위에 버터를 녹이는 중…'
     },
     {
       name: '잼 토스트', icon: '🍓', vessel: 'toaster', filling: 'jam-toast', category: 'snack',
-      prep: [], ready: ['bread'], fridgeItem: 'jam',
+      prep: [], ready: ['bread'], fridgeItem: 'jam', decoration: 'jam',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '잼 바르기', finishing: '토스트에 딸기잼을 펴 바르는 중…'
     }
@@ -326,6 +331,14 @@
           <span class="grip"></span><span class="food"></span><span class="steam"></span>
         </div>
         <span class="pour" aria-hidden="true"></span>
+        <section class="decoration-view" aria-label="요리 꾸미기">
+          <strong class="decoration-title"></strong>
+          <div class="decoration-plate">
+            <div class="decoration-food">
+              <canvas class="decoration-canvas" width="480" height="300" aria-hidden="true"></canvas>
+            </div>
+          </div>
+        </section>
         <div class="chop-view">
           <div class="chop-heading" aria-hidden="true">
             <strong class="chop-ingredient"></strong>
@@ -391,6 +404,9 @@
     const rightSides = dialog.querySelector('.side-right');
     const board = dialog.querySelector('.board');
     const boardArt = dialog.querySelector('.board-art');
+    const decorationTitle = dialog.querySelector('.decoration-title');
+    const decorationCanvas = dialog.querySelector('.decoration-canvas');
+    const paint = decorationCanvas.getContext('2d');
     const chopBoard = dialog.querySelector('.chop-board');
     const chopIngredient = dialog.querySelector('.chop-ingredient');
     const chopSteps = dialog.querySelector('.chop-steps');
@@ -410,6 +426,10 @@
     let phase = 'menu';
     let timer;
     let draftText = '';
+    let decorationPointer;
+    let decorationPoint;
+    let hasDecoration = false;
+    let decorationDone;
 
     function close() {
       clearTimeout(timer);
@@ -493,11 +513,71 @@
       recipe = selected;
       prepared = 0;
       cuts = 0;
+      clearDecoration();
       pastaBoiled = false;
       phase = recipe.prep.length ? 'prep' : 'ready';
       render();
       if (phase === 'prep') board.focus();
       else activeAppliance().focus();
+    }
+
+    function clearDecoration() {
+      hasDecoration = false;
+      decorationPointer = undefined;
+      paint.clearRect(0, 0, decorationCanvas.width, decorationCanvas.height);
+    }
+
+    function paintStroke(from, to) {
+      const topping = recipe.decoration;
+      paint.strokeStyle = { ketchup: '#c92316', jam: '#a62253bb', butter: '#fff09acc' }[topping];
+      paint.fillStyle = paint.strokeStyle;
+      paint.lineWidth = topping === 'ketchup' ? 13 : 56;
+      paint.lineCap = 'round';
+      paint.lineJoin = 'round';
+      paint.beginPath();
+      if (from.x === to.x && from.y === to.y) {
+        paint.arc(to.x, to.y, paint.lineWidth / 2, 0, Math.PI * 2);
+        paint.fill();
+      } else {
+        paint.moveTo(from.x, from.y);
+        paint.lineTo(to.x, to.y);
+        paint.stroke();
+      }
+      if (hasDecoration) return;
+      hasDecoration = true;
+      decorationDone.disabled = false;
+      if (topping === 'ketchup') decorationDone.textContent = '다 그렸어요';
+    }
+
+    function canvasPoint(event) {
+      const bounds = decorationCanvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - bounds.left) * decorationCanvas.width / bounds.width,
+        y: (event.clientY - bounds.top) * decorationCanvas.height / bounds.height
+      };
+    }
+
+    function renderDecoration() {
+      const ketchup = recipe.decoration === 'ketchup';
+      decorationTitle.textContent = ketchup ? '오므라이스에 케첩으로 그리기' : recipe.finish;
+      label('p', ketchup ? '달걀 위를 드래그해서 케첩으로 그림을 그려 보세요.'
+        : '빵 위를 드래그해서 골고루 펴 발라 주세요.');
+      decorationDone = button(ketchup ? '건너뛰기' : '다 발랐어요', () => {
+        if (phase !== 'decorate' || (!ketchup && !hasDecoration)) return;
+        phase = 'done';
+        plateDish(recipe);
+        render();
+        actions.querySelector('button')?.focus();
+      }, 'primary');
+      decorationDone.disabled = !ketchup && !hasDecoration;
+      if (!ketchup) {
+        button('한 번 바르기', () => paintStroke({ x: 134, y: 125 }, { x: 342, y: 174 }));
+      }
+      button('다시 하기', () => {
+        clearDecoration();
+        decorationDone.disabled = !ketchup;
+        if (ketchup) decorationDone.textContent = '건너뛰기';
+      });
     }
 
     function plateDish(dish) {
@@ -508,8 +588,21 @@
       plate.classList.toggle('bowl', dish.tableRole === 'shared' || dish.filling === 'ramen');
       plate.dataset.filling = dish.filling;
       plate.setAttribute('aria-hidden', 'true');
-      const illustratedDishes = ['fried-egg', 'omelet', 'butter-toast', 'jam-toast', 'cream-pasta'];
-      if (!illustratedDishes.includes(dish.filling)) plate.textContent = dish.icon;
+      const illustratedDishes = ['fried-egg', 'omelet', 'cream-pasta'];
+      if (dish.decoration) {
+        const platedFood = document.createElement('span');
+        platedFood.className = 'plated-decoration';
+        if (hasDecoration) {
+          const drawing = document.createElement('canvas');
+          drawing.width = decorationCanvas.width;
+          drawing.height = decorationCanvas.height;
+          drawing.getContext('2d').drawImage(decorationCanvas, 0, 0);
+          platedFood.append(drawing);
+        }
+        plate.append(platedFood);
+      } else if (!illustratedDishes.includes(dish.filling)) {
+        plate.textContent = dish.icon;
+      }
       const name = document.createElement('span');
       name.textContent = dish.name;
       item.append(plate, name);
@@ -531,9 +624,11 @@
         if (phase === 'done' || phase === 'finish') actions.querySelector('button')?.focus();
         if (phase === 'pan-ready') rightBurner.focus();
         if (phase === 'fridge') fridge.focus();
+        if (phase === 'decorate') actions.querySelector('button:not(:disabled)')?.focus();
         if (phase === 'load') schedule('cook', 650);
         if (phase === 'cook') {
-          const afterCooking = recipe.fridgeItem ? 'fridge' : recipe.finish ? 'finish' : 'done';
+          const afterCooking = recipe.fridgeItem ? 'fridge' : recipe.decoration ? 'decorate'
+            : recipe.finish ? 'finish' : 'done';
           schedule(recipe.boilFirst && !pastaBoiled ? 'drain' : afterCooking, 1450);
         }
         if (phase === 'drain') schedule('pan-ready', 600);
@@ -633,6 +728,7 @@
       dialog.dataset.phase = phase;
       dialog.dataset.vessel = vessel || '';
       dialog.dataset.filling = boilingPasta ? 'pasta-water' : recipe?.filling || '';
+      dialog.dataset.decoration = recipe?.decoration || '';
       board.disabled = phase !== 'prep';
       const spread = ingredients[recipe?.fridgeItem];
       fridge.disabled = phase !== 'fridge';
@@ -673,10 +769,13 @@
       } else if (phase === 'finish') {
         if (spread) label('p', spread.name + ' 꺼내기 완료');
         button(recipe.finish, () => {
-          phase = 'finishing';
+          phase = recipe.decoration ? 'decorate' : 'finishing';
           render();
-          schedule('done', 720);
+          if (phase === 'decorate') actions.querySelector('button:not(:disabled)')?.focus();
+          else schedule('done', 720);
         }, 'primary');
+      } else if (phase === 'decorate') {
+        renderDecoration();
       } else if (phase === 'finishing') {
         label('p', recipe.finishing);
       } else {
@@ -751,6 +850,22 @@
       phase = 'finish';
       render();
       actions.querySelector('button')?.focus();
+    });
+    decorationCanvas.addEventListener('pointerdown', event => {
+      if (phase !== 'decorate' || !event.isPrimary || event.button !== 0) return;
+      decorationPointer = event.pointerId;
+      decorationCanvas.setPointerCapture(decorationPointer);
+      decorationPoint = canvasPoint(event);
+      paintStroke(decorationPoint, decorationPoint);
+    });
+    decorationCanvas.addEventListener('pointermove', event => {
+      if (phase !== 'decorate' || decorationPointer !== event.pointerId) return;
+      const nextPoint = canvasPoint(event);
+      paintStroke(decorationPoint, nextPoint);
+      decorationPoint = nextPoint;
+    });
+    decorationCanvas.addEventListener('lostpointercapture', () => {
+      decorationPointer = undefined;
     });
     document.body.append(host);
     dialog.showModal();
