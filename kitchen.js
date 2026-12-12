@@ -5,7 +5,22 @@
     pork: { name: '돼지고기', icon: '🥩' },
     rice: { name: '밥', icon: '🍚' },
     egg: { name: '달걀', icon: '🥚' },
-    scallion: { name: '대파', icon: '🌱' }
+    scallion: { name: '대파', icon: '🌱' },
+    zucchini: { name: '애호박', icon: '🥒' },
+    onion: { name: '양파', icon: '🧅' },
+    potato: { name: '감자', icon: '🥔' },
+    carrot: { name: '당근', icon: '🥕' },
+    garlic: { name: '마늘', icon: '🧄' },
+    doenjang: { name: '된장', icon: '🥣' },
+    ramen: { name: '라면과 수프', icon: '🍜' },
+    curry: { name: '카레 가루', icon: '🥄' },
+    pasta: { name: '삶은 면', icon: '🍝' },
+    tomato: { name: '토마토소스', icon: '🍅' },
+    batter: { name: '팬케이크 반죽', icon: '🥣' },
+    sausage: { name: '소세지', icon: '🌭' },
+    bread: { name: '식빵', icon: '🍞' },
+    butter: { name: '버터', icon: '🧈' },
+    jam: { name: '딸기잼', icon: '🍓' }
   };
   const recipes = [
     {
@@ -22,6 +37,55 @@
       name: '계란말이', icon: '🍳', vessel: 'pan', filling: 'omelet',
       prep: ['scallion', 'egg'], ready: [],
       loading: '대파를 섞은 계란물을 붓는 중…', cooking: '계란을 익혀 돌돌 마는 중…'
+    },
+    {
+      name: '된장찌개', icon: '🥘', vessel: 'pot', filling: 'doenjang',
+      prep: ['zucchini', 'tofu', 'scallion'], ready: ['doenjang'],
+      loading: '육수에 된장과 재료를 넣는 중…', cooking: '된장찌개를 끓이는 중…'
+    },
+    {
+      name: '라면', icon: '🍜', vessel: 'pot', filling: 'ramen',
+      prep: ['scallion'], ready: ['ramen'],
+      loading: '끓는 물에 면과 수프를 넣는 중…', cooking: '면이 풀어지며 보글보글…'
+    },
+    {
+      name: '카레', icon: '🍛', vessel: 'pot', filling: 'curry',
+      prep: ['potato', 'carrot', 'onion'], ready: ['curry'],
+      loading: '냄비에 채소와 카레 가루를 넣는 중…', cooking: '카레를 걸쭉하게 끓이는 중…'
+    },
+    {
+      name: '토마토 파스타', icon: '🍝', vessel: 'pan', filling: 'pasta',
+      prep: ['garlic', 'onion'], ready: ['pasta', 'tomato'],
+      loading: '팬에 삶은 면과 토마토소스를 넣는 중…', cooking: '면과 소스를 버무리는 중…'
+    },
+    {
+      name: '팬케이크', icon: '🥞', vessel: 'pan', filling: 'pancake',
+      prep: [], ready: ['batter'],
+      loading: '팬에 반죽을 붓는 중…', cooking: '반죽 위로 기포가 올라오는 중…',
+      finish: '뒤집기', finishing: '뒤집어서 노릇하게 굽는 중…'
+    },
+    {
+      name: '소세지구이', icon: '🌭', vessel: 'pan', filling: 'sausage',
+      prep: ['sausage'], ready: [],
+      loading: '팬에 칼집 낸 소세지를 올리는 중…', cooking: '소세지를 굴려가며 굽는 중…'
+    },
+    {
+      name: '프렌치토스트', icon: '🍞', vessel: 'pan', filling: 'french-toast',
+      prep: ['egg'], ready: ['bread'],
+      loading: '계란물에 적신 식빵을 팬에 올리는 중…', cooking: '식빵의 첫 면을 굽는 중…',
+      finish: '뒤집기', finishing: '반대쪽도 노릇하게 굽는 중…'
+    },
+    {
+      name: '버터 토스트', icon: '🧈', vessel: 'toaster', filling: 'butter-toast',
+      prep: [], ready: ['bread', 'butter'],
+      loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
+      finish: '버터 바르기', finishing: '따뜻한 토스트 위에 버터를 녹이는 중…'
+    },
+    {
+      name: '잼 토스트', icon: '🍓', vessel: 'toaster', filling: 'jam-toast',
+      prep: [], ready: ['bread', 'jam'],
+      loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
+      finish: '잼 바르기', finishing: '토스트에 딸기잼을 펴 바르는 중…'
     }
   ];
 
@@ -147,6 +211,10 @@
         <img alt="" draggable="false">
         <button class="spot board" type="button"><span class="board-art" aria-hidden="true"></span>도마</button>
         <button class="spot stove" type="button">가스레인지</button>
+        <button class="spot toaster" type="button" aria-label="토스트기">
+          <span class="toast-slice" aria-hidden="true"></span>
+          <span class="toaster-body" aria-hidden="true"></span>
+        </button>
         <div class="vessel" aria-hidden="true">
           <span class="grip"></span><span class="food"></span><span class="steam"></span>
         </div>
@@ -193,6 +261,7 @@
     const board = dialog.querySelector('.board');
     const boardArt = dialog.querySelector('.board-art');
     const stove = dialog.querySelector('.stove');
+    const toaster = dialog.querySelector('.toaster');
     const pour = dialog.querySelector('.pour');
     const completed = [];
     let recipe;
@@ -231,7 +300,7 @@
         const pile = document.createElement('span');
         pile.className = 'ingredient-pile';
         if (phase === 'prep' && index === prepared) pile.classList.add('next');
-        const pieces = preparedItem && id !== 'egg' ? 3 : 1;
+        const pieces = preparedItem && id !== 'egg' && id !== 'sausage' ? 3 : 1;
         for (let pieceIndex = 0; pieceIndex < pieces; pieceIndex++) {
           const piece = document.createElement('span');
           piece.className = 'board-piece ' + id;
@@ -247,9 +316,10 @@
       if (phase !== 'menu' || completed.includes(selected)) return;
       recipe = selected;
       prepared = 0;
-      phase = 'prep';
+      phase = recipe.prep.length ? 'prep' : 'ready';
       render();
-      board.focus();
+      if (phase === 'prep') board.focus();
+      else activeAppliance().focus();
     }
 
     function schedule(next, delay) {
@@ -258,9 +328,9 @@
         phase = next;
         if (phase === 'done') completed.push(recipe);
         render();
-        if (phase === 'done') actions.querySelector('button')?.focus();
+        if (phase === 'done' || phase === 'finish') actions.querySelector('button')?.focus();
         if (phase === 'load') schedule('cook', 650);
-        if (phase === 'cook') schedule('done', 1450);
+        if (phase === 'cook') schedule(recipe.finish ? 'finish' : 'done', 1450);
       }, delay);
     }
 
@@ -310,9 +380,10 @@
       dialog.dataset.vessel = recipe?.vessel || '';
       dialog.dataset.filling = recipe?.filling || '';
       board.disabled = phase !== 'prep';
-      stove.disabled = phase !== 'ready';
+      stove.disabled = phase !== 'ready' || recipe.vessel === 'toaster';
+      toaster.disabled = phase !== 'ready' || recipe.vessel !== 'toaster';
       const next = recipe?.prep[prepared];
-      const action = next === 'egg' ? '깨기' : '썰기';
+      const action = { egg: '깨기', sausage: '칼집 내기' }[next] || '썰기';
       board.setAttribute('aria-label', next ? '도마 · ' + ingredients[next].name + ' ' + action : '도마');
       renderBoard();
       actions.replaceChildren();
@@ -336,13 +407,21 @@
       } else if (phase === 'prep') {
         label('p', '도마를 눌러 ' + ingredients[next].name + ' ' + action + ' · ' + prepared + '/' + recipe.prep.length);
       } else if (phase === 'ready') {
-        label('p', '손질 끝! 가스레인지를 눌러 주세요.');
+        label('p', (recipe.vessel === 'toaster' ? '토스트기' : '가스레인지') + '를 눌러 주세요.');
       } else if (phase === 'place') {
         label('p', recipe.vessel === 'pot' ? '냄비를 올리는 중…' : '프라이팬을 올리는 중…');
       } else if (phase === 'load') {
         label('p', recipe.loading);
       } else if (phase === 'cook') {
         label('p', recipe.cooking);
+      } else if (phase === 'finish') {
+        button(recipe.finish, () => {
+          phase = 'finishing';
+          render();
+          schedule('done', 720);
+        }, 'primary');
+      } else if (phase === 'finishing') {
+        label('p', recipe.finishing);
       } else {
         renderResult();
       }
@@ -365,16 +444,29 @@
       if (prepared === recipe.prep.length) phase = 'ready';
       render();
       boardArt.children[sliced]?.classList.add('just-prepared');
-      if (phase === 'ready') stove.focus();
+      if (phase === 'ready') activeAppliance().focus();
     });
-    stove.addEventListener('click', () => {
+    function activeAppliance() {
+      return recipe.vessel === 'toaster' ? toaster : stove;
+    }
+
+    function startCooking() {
       if (phase !== 'ready') return;
-      pour.textContent = recipe.filling === 'omelet' ? '🥣'
+      if (recipe.vessel === 'toaster') {
+        phase = 'load';
+        render();
+        schedule('cook', 650);
+        return;
+      }
+      pour.textContent = ['omelet', 'pancake', 'french-toast'].includes(recipe.filling) ? '🥣'
         : [...recipe.prep, ...recipe.ready].map(id => ingredients[id].icon).join('');
       phase = 'place';
       render();
       schedule('load', 420);
-    });
+    }
+
+    stove.addEventListener('click', startCooking);
+    toaster.addEventListener('click', startCooking);
     document.body.append(host);
     dialog.showModal();
     render();
