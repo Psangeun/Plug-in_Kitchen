@@ -16,6 +16,8 @@
     curry: { name: '카레 가루', icon: '🥄' },
     pasta: { name: '파스타 면', icon: '🍝' },
     tomato: { name: '토마토소스', icon: '🍅' },
+    mushroom: { name: '버섯', icon: '🍄' },
+    cream: { name: '크림소스', icon: '🥛' },
     batter: { name: '팬케이크 반죽', icon: '🥣' },
     sausage: { name: '소세지', icon: '🌭' },
     bread: { name: '식빵', icon: '🍞' },
@@ -59,6 +61,11 @@
       loading: '삶은 면을 프라이팬으로 옮기고 토마토소스를 넣는 중…', cooking: '면과 소스를 버무리는 중…'
     },
     {
+      name: '크림 파스타', icon: '🍝', vessel: 'pan', filling: 'cream-pasta', boilFirst: true,
+      prep: ['mushroom', 'onion'], ready: ['pasta', 'cream'],
+      loading: '삶은 면에 버섯과 크림소스를 넣는 중…', cooking: '크림소스를 걸쭉하게 졸이는 중…'
+    },
+    {
       name: '팬케이크', icon: '🥞', vessel: 'pan', filling: 'pancake',
       prep: [], ready: ['batter'],
       loading: '팬에 반죽을 붓는 중…', cooking: '반죽 위로 기포가 올라오는 중…',
@@ -77,13 +84,13 @@
     },
     {
       name: '버터 토스트', icon: '🧈', vessel: 'toaster', filling: 'butter-toast',
-      prep: [], ready: ['bread', 'butter'],
+      prep: [], ready: ['bread'], fridgeItem: 'butter',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '버터 바르기', finishing: '따뜻한 토스트 위에 버터를 녹이는 중…'
     },
     {
       name: '잼 토스트', icon: '🍓', vessel: 'toaster', filling: 'jam-toast',
-      prep: [], ready: ['bread', 'jam'],
+      prep: [], ready: ['bread'], fridgeItem: 'jam',
       loading: '토스트기에 식빵을 넣는 중…', cooking: '식빵을 바삭하게 굽는 중…',
       finish: '잼 바르기', finishing: '토스트에 딸기잼을 펴 바르는 중…'
     }
@@ -209,6 +216,7 @@
       </header>
       <div class="scene">
         <img alt="" draggable="false">
+        <button class="spot fridge" type="button"><span class="fridge-item" aria-hidden="true"></span><span>냉장고</span></button>
         <button class="spot board" type="button"><span class="board-art" aria-hidden="true"></span>도마</button>
         <button class="spot burner left-burner" type="button">왼쪽 화구</button>
         <button class="spot burner right-burner" type="button">오른쪽 화구</button>
@@ -268,6 +276,8 @@
     const leftBurner = dialog.querySelector('.left-burner');
     const rightBurner = dialog.querySelector('.right-burner');
     const toaster = dialog.querySelector('.toaster');
+    const fridge = dialog.querySelector('.fridge');
+    const fridgeItem = dialog.querySelector('.fridge-item');
     const pour = dialog.querySelector('.pour');
     const completed = [];
     let recipe;
@@ -360,10 +370,11 @@
         render();
         if (phase === 'done' || phase === 'finish') actions.querySelector('button')?.focus();
         if (phase === 'pan-ready') rightBurner.focus();
+        if (phase === 'fridge') fridge.focus();
         if (phase === 'load') schedule('cook', 650);
         if (phase === 'cook') {
-          const nextPhase = recipe.boilFirst && !pastaBoiled ? 'drain' : recipe.finish ? 'finish' : 'done';
-          schedule(nextPhase, 1450);
+          const afterCooking = recipe.fridgeItem ? 'fridge' : recipe.finish ? 'finish' : 'done';
+          schedule(recipe.boilFirst && !pastaBoiled ? 'drain' : afterCooking, 1450);
         }
         if (phase === 'drain') schedule('pan-ready', 600);
       }, delay);
@@ -417,6 +428,10 @@
       dialog.dataset.vessel = vessel || '';
       dialog.dataset.filling = boilingPasta ? 'pasta-water' : recipe?.filling || '';
       board.disabled = phase !== 'prep';
+      const spread = ingredients[recipe?.fridgeItem];
+      fridge.disabled = phase !== 'fridge';
+      fridge.setAttribute('aria-label', fridge.disabled ? '냉장고' : '냉장고에서 ' + spread.name + ' 꺼내기');
+      fridgeItem.textContent = spread?.icon || '';
       const appliance = phase === 'ready' || phase === 'pan-ready' ? activeAppliance() : null;
       for (const spot of [leftBurner, rightBurner, toaster]) spot.disabled = spot !== appliance;
       const next = recipe?.prep[prepared];
@@ -455,7 +470,10 @@
         label('p', boilingPasta ? '냄비에 물과 파스타 면을 넣는 중…' : recipe.loading);
       } else if (phase === 'cook') {
         label('p', boilingPasta ? '면을 삶는 중…' : recipe.cooking);
+      } else if (phase === 'fridge') {
+        label('p', '냉장고를 눌러 ' + spread.name + ' 꺼내기');
       } else if (phase === 'finish') {
+        if (spread) label('p', spread.name + ' 꺼내기 완료');
         button(recipe.finish, () => {
           phase = 'finishing';
           render();
@@ -502,7 +520,9 @@
         return;
       }
       if (recipe.boilFirst) {
-        pour.textContent = pastaBoiled ? '🍝🍅' : '💧🍝';
+        pour.textContent = pastaBoiled
+          ? recipe.ready.map(id => ingredients[id].icon).join('')
+          : '💧🍝';
       } else {
         pour.textContent = ['omelet', 'pancake', 'french-toast'].includes(recipe.filling) ? '🥣'
           : [...recipe.prep, ...recipe.ready].map(id => ingredients[id].icon).join('');
@@ -513,6 +533,12 @@
     }
 
     for (const spot of [leftBurner, rightBurner, toaster]) spot.addEventListener('click', startCooking);
+    fridge.addEventListener('click', () => {
+      if (phase !== 'fridge') return;
+      phase = 'finish';
+      render();
+      actions.querySelector('button')?.focus();
+    });
     document.body.append(host);
     dialog.showModal();
     render();

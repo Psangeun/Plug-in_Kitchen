@@ -402,6 +402,43 @@ dialog[data-phase="cook"] .steam { display: block; }
   from { transform: translateY(10px) scale(.6); opacity: .9; }
   to { transform: translateY(-23px) scale(1.4); opacity: 0; }
 }
+.fridge {
+  left: 1%;
+  top: 17%;
+  width: 26%;
+  height: 65%;
+}
+.fridge:disabled {
+  pointer-events: none;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  text-shadow: none;
+}
+.fridge:not(:disabled) {
+  border-color: #ffedb6;
+  box-shadow: inset 0 -27px 17px -14px #142d2c, 0 0 12px #ffe394ad;
+}
+.fridge-item {
+  display: none;
+  position: absolute;
+  top: 36%;
+  left: 30%;
+  width: 40%;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff5d7;
+  color: #4c2c1f;
+  box-shadow: 0 3px 10px #1c30254a;
+  font-size: clamp(17px, 5vw, 30px);
+  text-shadow: none;
+}
+dialog[data-vessel="toaster"][data-phase="finish"] .fridge-item {
+  display: grid;
+  animation: plate-dish .38s ease-out both;
+}
 .toaster {
   left: 29%;
   top: 44%;
@@ -447,9 +484,9 @@ dialog[data-vessel="toaster"][data-phase="cook"] .toaster-body::after {
   border-radius: 40% 40% 12% 12%;
   background: #edb86b;
 }
-dialog[data-vessel="toaster"]:is([data-phase="load"], [data-phase="finish"], [data-phase="finishing"]) .toast-slice { display: block; }
+dialog[data-vessel="toaster"]:is([data-phase="load"], [data-phase="fridge"], [data-phase="finish"], [data-phase="finishing"]) .toast-slice { display: block; }
 dialog[data-vessel="toaster"][data-phase="load"] .toast-slice { animation: toast-drop .62s ease-in both; }
-dialog[data-vessel="toaster"][data-phase="finish"] .toast-slice { animation: toast-pop .35s ease-out both; }
+dialog[data-vessel="toaster"][data-phase="fridge"] .toast-slice { animation: toast-pop .35s ease-out both; }
 @keyframes toast-drop { from { transform: translateY(-25%); } to { transform: translateY(95%); opacity: 0; } }
 @keyframes toast-pop { from { transform: translateY(85%); } 65% { transform: translateY(-25%); } }
 dialog[data-filling="butter-toast"]:is([data-phase="finishing"]) .toast-slice {
@@ -477,6 +514,10 @@ dialog[data-filling="pasta-water"] .food {
 dialog[data-filling="ramen"] .food, dialog[data-filling="pasta"] .food {
   background: repeating-radial-gradient(ellipse, #e58b32 0 2px, #f2c668 3px 4px, #b9502b 5px 6px);
 }
+dialog[data-filling="cream-pasta"] .food {
+  background: radial-gradient(circle at 35% 40%, #ab825d 0 12%, transparent 14%),
+    repeating-radial-gradient(ellipse, #f4e0aa 0 2px, #fff3d7 3px 5px, #dabb83 6px 7px);
+}
 dialog[data-filling="curry"] .food {
   background: radial-gradient(circle at 67% 40%, #f68e36 0 10%, transparent 13%), radial-gradient(circle at 28% 49%, #efc971 0 15%, transparent 18%), #c0862c;
 }
@@ -495,6 +536,7 @@ dialog[data-filling="sausage"] .food {
 @media (prefers-reduced-motion: reduce) {
   .ingredient-pile.just-prepared,
   .dishes li,
+  dialog .fridge-item,
   dialog[data-phase="place"] .vessel,
   dialog[data-phase="load"] .pour,
   dialog .toast-slice, dialog .food, .steam { animation: none !important; }
